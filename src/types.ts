@@ -12,6 +12,7 @@ export type Project = {
   files: ProjectFile[];
   templateId?: string;
   visualHtml?: string;
+  visualDraftFile?: string;
   directoryHandle?: FileSystemDirectoryHandle;
   createdAt: number;
   updatedAt: number;

@@ -1,0 +1,14 @@
+.pdfjs-viewer { width:100%; height:100%; min-height:0; display:flex; flex-direction:column; background:var(--canvas); color:var(--ink); }
+.pdfjs-toolbar { flex:0 0 38px; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:0 10px; background:var(--paper); border-bottom:1px solid var(--line); color:var(--ink-muted); font-size:11px; }
+.pdfjs-page-controls,.pdfjs-zoom-controls { display:flex; align-items:center; gap:7px; }
+.pdfjs-toolbar button { width:26px; height:26px; display:grid; place-items:center; border:1px solid var(--line); border-radius:5px; background:var(--paper-2); color:var(--ink-muted); }
+.pdfjs-toolbar button:hover:not(:disabled) { color:var(--accent); border-color:var(--accent); }
+.pdfjs-toolbar input { width:38px; height:24px; padding:2px 4px; border:1px solid var(--line-strong); border-radius:4px; background:var(--paper-2); color:var(--ink); text-align:center; font-size:11px; }
+.pdfjs-page-stage { flex:1; min-height:0; overflow:auto; display:flex; justify-content:center; align-items:flex-start; padding:22px; background:var(--canvas); position:relative; }
+.pdfjs-page-stage canvas { display:block; max-width:none; height:auto; background:white; box-shadow:0 4px 22px rgba(0,0,0,.15); }
+.pdfjs-message { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; gap:9px; color:var(--ink-muted); font-size:12px; }
+.pdfjs-error { padding:24px; text-align:center; color:#c45c55; }
+.pdfjs-section-controls { display:flex; align-items:center; gap:7px; min-width:0; }
+.pdfjs-section-controls select { max-width:min(210px,32vw); height:26px; padding:2px 6px; border:1px solid var(--line); border-radius:5px; background:var(--paper-2); color:var(--ink-muted); font-size:10px; }
+.pdfjs-section-controls span { max-width:110px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--subtle); font-size:9px; }
+@media(max-width:520px) { .pdfjs-toolbar { padding:0 5px; gap:4px; } .pdfjs-section-controls span { display:none; } .pdfjs-section-controls select { max-width:112px; } }

@@ -1,17 +1,37 @@
 % CIVIC REVIEW — Long-form Essay
 % Editorial / magazine-inspired design: bold title panel, warm terracotta and ink.
 \documentclass[11pt,a4paper]{article}
+
 \usepackage[margin=24mm,headheight=15pt]{geometry}
-\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage{lmodern}
-\usepackage{xcolor}\usepackage{titlesec}\usepackage{fancyhdr}\usepackage{tcolorbox}\usepackage{enumitem}\usepackage{hyperref}\usepackage{microtype}
-\definecolor{ink}{HTML}{222C35}\definecolor{rust}{HTML}{B65337}\definecolor{sand}{HTML}{F4EDE5}\definecolor{stone}{HTML}{73716D}\definecolor{olive}{HTML}{727B4A}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{tcolorbox}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{microtype}
+\definecolor{ink}{HTML}{222C35}
+\definecolor{rust}{HTML}{B65337}
+\definecolor{sand}{HTML}{F4EDE5}
+\definecolor{stone}{HTML}{73716D}
+\definecolor{olive}{HTML}{727B4A}
 \hypersetup{colorlinks=true,linkcolor=rust,urlcolor=rust}
-\pagestyle{fancy}\fancyhf{}\lhead{\small\bfseries\color{ink} CIVIC REVIEW}\rhead{\small\color{stone} ESSAY / 01}\cfoot{\small\color{stone}\thepage}\renewcommand{\headrulewidth}{0pt}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\bfseries\color{ink} CIVIC REVIEW}
+\rhead{\small\color{stone} ESSAY / 01}
+\cfoot{\small\color{stone}\thepage}
+\renewcommand{\headrulewidth}{0pt}
 \titleformat{\section}{\Large\bfseries\color{ink}}{\color{rust}\thesection}{0.8em}{}[\vspace{3pt}{\color{rust}\rule{18mm}{1.2pt}}]
 \titleformat{\subsection}{\large\bfseries\color{olive}}{}{0pt}{}
-\setlength{\parindent}{0pt}\setlength{\parskip}{7pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{7pt}
 \newtcolorbox{titlepanel}{colback=ink,colframe=ink,boxrule=0pt,arc=0mm,left=6mm,right=6mm,top=7mm,bottom=7mm}
 \newtcolorbox{pullquote}{colback=sand,colframe=sand,boxrule=0pt,arc=0mm,left=4mm,right=4mm,top=3mm,bottom=3mm,boxrule=0.8pt}
+
 \begin{document}
 \begin{titlepanel}
 {\small\bfseries\color{rust} IDEAS / CULTURE / SOCIETY}\par\vspace{7pt}

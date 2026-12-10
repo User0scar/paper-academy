@@ -1,9 +1,10 @@
-const CACHE = 'scripta-shell-v3';
+const CACHE = 'scripta-shell-v4';
 const APP_BASE = new URL(self.registration.scope);
 const SHELL = [
   new URL('./', APP_BASE).href,
   new URL('index.html', APP_BASE).href,
   new URL('presets/templates.json', APP_BASE).href,
+  new URL('favicon.svg', APP_BASE).href,
 ];
 const PRESETS_PATH = new URL('presets/', APP_BASE).pathname;
 

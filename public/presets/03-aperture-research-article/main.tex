@@ -1,16 +1,38 @@
 % APERTURE — Research Article
 % Journal-inspired layout with a structured abstract and a compact metadata panel.
 \documentclass[10pt,a4paper]{article}
+
 \usepackage[margin=23mm,headheight=16pt]{geometry}
-\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage{newtxtext,newtxmath}
-\usepackage{xcolor}\usepackage{titlesec}\usepackage{fancyhdr}\usepackage{tcolorbox}\usepackage{booktabs}\usepackage{tabularx}\usepackage{enumitem}\usepackage{hyperref}\usepackage{microtype}
-\definecolor{indigo}{HTML}{303B78}\definecolor{sky}{HTML}{DCE8F7}\definecolor{ice}{HTML}{F3F6FB}\definecolor{slate}{HTML}{596579}\definecolor{gold}{HTML}{C08A35}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{tcolorbox}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{microtype}
+\definecolor{indigo}{HTML}{303B78}
+\definecolor{sky}{HTML}{DCE8F7}
+\definecolor{ice}{HTML}{F3F6FB}
+\definecolor{slate}{HTML}{596579}
+\definecolor{gold}{HTML}{C08A35}
 \hypersetup{colorlinks=true,linkcolor=indigo,urlcolor=indigo}
-\pagestyle{fancy}\fancyhf{}\lhead{\small\color{slate} RESEARCH NOTE}\rhead{\small\color{slate} AUTHOR / YEAR}\cfoot{\small\color{slate}\thepage}\renewcommand{\headrulewidth}{0.4pt}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\color{slate} RESEARCH NOTE}
+\rhead{\small\color{slate} AUTHOR / YEAR}
+\cfoot{\small\color{slate}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
 \titleformat{\section}{\large\bfseries\color{indigo}}{\thesection}{0.7em}{}[\vspace{2pt}{\color{sky}\titlerule}]
 \titleformat{\subsection}{\normalsize\bfseries\color{slate}}{\thesubsection}{0.7em}{}
-\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
 \newtcolorbox{abstractbox}{colback=ice,colframe=sky,boxrule=0.6pt,arc=1mm,left=4mm,right=4mm,top=3mm,bottom=3mm}
+
 \begin{document}
 {\small\bfseries\color{gold} RESEARCH ARTICLE \hfill WORKING PAPER / 01}\par
 \vspace{4pt}{\color{indigo}\rule{\linewidth}{1.5pt}}\vspace{8pt}
