@@ -53,6 +53,14 @@ Open the local URL printed by Vite. Create a production build locally with `npm 
 - **LaTeX knowledge centre** covering fundamentals, formatting, structure, lists, mathematics, tables/figures, citations, advanced features and common errors.
 - **Appearance/editor/compiler preferences** stored locally, plus a service worker for caching the app shell and preset assets.
 
+## Recent usability and compiler updates
+
+- A one-click Light/Dark switch is available in the global header. Dark mode now uses neutral charcoal/blue-grey surfaces instead of green-tinted backgrounds.
+- The workspace's Scripta breadcrumb header can be collapsed on desktop and restored with a small floating control.
+- File tabs and editor content animate when files are opened and closed. Animations respect `prefers-reduced-motion`.
+- New document asks whether to start blank or browse the preset gallery.
+- New installations default to pdfLaTeX. If Auto selects XeLaTeX and the hosted runtime reports a missing `xelatex.fmt`, Scripta retries with pdfLaTeX and reports that fallback in the build log. Explicit XeLaTeX selection remains available for projects that need it.
+
 ## Important saving distinction
 
 Scripta automatically saves a recovery snapshot in this browser's IndexedDB. That protects against an accidental refresh while the browser data remains available, but it is **not the same as saving normal project files to disk**. Use **Save** to choose a project folder and write the files there. In browsers without the File System Access API, Save downloads a ZIP archive instead. Exported projects remain standard `.tex`, `.bib`, image and other files.

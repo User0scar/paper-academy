@@ -3,7 +3,7 @@ import Editor, { loader, type OnMount } from '@monaco-editor/react';
 import * as monaco from 'monaco-editor';
 import {
   AlignLeft, Archive, ArrowDownToLine, ArrowLeft, ArrowRight, BookOpen, Braces, Check, ChevronDown,
-  ChevronRight, CircleAlert, CircleCheck, Clock3, Code2, Command, Copy, Download, Ellipsis, ExternalLink,
+  ChevronRight, ChevronUp, CircleAlert, CircleCheck, Clock3, Code2, Command, Copy, Download, Ellipsis, ExternalLink,
   Eye, File, FileArchive, FileCode2, FileImage, FilePlus2, FileText, Folder, FolderOpen, FolderPlus,
   GraduationCap, HelpCircle, Home, Info, Laptop, List, LoaderCircle, Menu, Moon, MoreHorizontal, PanelLeft,
   PanelRight, Plus, Printer, RefreshCw, Search, Settings, ShieldCheck, Sparkles, Sun, Upload, X,
@@ -28,7 +28,7 @@ type PermissionAwareDirectoryHandle = FileSystemDirectoryHandle & {
 
 type View = 'home' | 'workspace' | 'docs';
 type Mode = 'source' | 'visual';
-type Modal = 'preview' | 'settings' | 'project' | 'leave' | null;
+type Modal = 'preview' | 'settings' | 'project' | 'leave' | 'new-document' | null;
 
 const iconForPath = (path: string) => {
   const ext = path.split('.').pop()?.toLowerCase();
@@ -72,10 +72,14 @@ function App() {
   const [templateCategory, setTemplateCategory] = useState('All');
   const [homeTab, setHomeTab] = useState<'templates' | 'recent'>('templates');
   const [preferences, setPreferences] = useState<EditorPreferences>(DEFAULT_PREFERENCES);
+  const [preferencesReady, setPreferencesReady] = useState(false);
   const [recoveryState, setRecoveryState] = useState<'saved' | 'saving' | 'error'>('saved');
   const [toast, setToast] = useState('');
   const [showSidebar, setShowSidebar] = useState(true);
   const [showPreview, setShowPreview] = useState(true);
+  const [workspaceHeaderHidden, setWorkspaceHeaderHidden] = useState(false);
+  const [closingTabs, setClosingTabs] = useState<string[]>([]);
+  const [fileSwitching, setFileSwitching] = useState(false);
   const [sidebarWidth, setSidebarWidth] = useState(246);
   const [previewWidth, setPreviewWidth] = useState(43);
   const [isDragging, setIsDragging] = useState(false);
@@ -128,6 +132,7 @@ function App() {
       setCatalog(nextCatalog);
       setProjects(nextProjects);
       setPreferences(prefs);
+      setPreferencesReady(true);
     }).catch(error => { if (live) setCatalogError(error instanceof Error ? error.message : 'Unable to load local data.'); });
     const mq = window.matchMedia('(max-width: 760px)');
     const update = () => setIsMobile(mq.matches);
@@ -142,8 +147,14 @@ function App() {
       : preferences.theme;
     document.documentElement.style.setProperty('--accent', preferences.accent);
     document.documentElement.style.setProperty('--accent-soft', `${preferences.accent}18`);
-    savePreferences(preferences).catch(() => undefined);
-  }, [preferences]);
+    if (preferencesReady) savePreferences(preferences).catch(() => undefined);
+  }, [preferences, preferencesReady]);
+
+  useEffect(() => {
+    setFileSwitching(true);
+    const transition = window.setTimeout(() => setFileSwitching(false), 190);
+    return () => window.clearTimeout(transition);
+  }, [activePath]);
 
   useEffect(() => {
     if (!project) return;
@@ -198,6 +209,8 @@ function App() {
     setView('workspace');
     setMobilePanel('editor');
   }, []);
+
+  const openNewDocumentDialog = useCallback(() => setModal('new-document'), []);
 
   const createBlankProject = useCallback(async () => {
     const html = DEFAULT_VISUAL_HTML;
@@ -460,9 +473,18 @@ function App() {
   };
 
   const closeTab = (path: string) => {
-    const remaining = openTabs.filter(tab => tab !== path);
-    setOpenTabs(remaining.length ? remaining : [project?.mainFile || 'main.tex']);
-    if (activePath === path) setActivePath(remaining[remaining.length - 1] || project?.mainFile || 'main.tex');
+    if (closingTabs.includes(path)) return;
+    setClosingTabs(tabs => [...tabs, path]);
+    const nextActive = openTabs.filter(tab => tab !== path).at(-1) || project?.mainFile || 'main.tex';
+    if (activePath === path) setActivePath(nextActive);
+    // Let the tab animate out before removing it from the tab strip.
+    window.setTimeout(() => {
+      setOpenTabs(currentTabs => {
+        const remaining = currentTabs.filter(tab => tab !== path);
+        return remaining.length ? remaining : [project?.mainFile || 'main.tex'];
+      });
+      setClosingTabs(tabs => tabs.filter(tab => tab !== path));
+    }, 165);
   };
 
   const saveProjectDetails = async () => {
@@ -567,9 +589,11 @@ function App() {
   }).sort((a, b) => Number(b.featured) - Number(a.featured) || (a.featuredOrder || 99) - (b.featuredOrder || 99)), [catalog, templateCategory, templateSearch]);
 
   const currentPdf = previewUrl;
+  const isDarkTheme = preferences.theme === 'dark' || (preferences.theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  const toggleTheme = () => setPreferences(current => ({ ...current, theme: isDarkTheme ? 'light' : 'dark', editorTheme: isDarkTheme ? 'vs' : 'vs-dark' }));
 
   return <div className={`app-shell ${isDragging ? 'is-resizing' : ''}`}>
-    <header className="app-topbar">
+    <header className={`app-topbar ${view === 'workspace' && workspaceHeaderHidden ? 'is-hidden' : ''}`}> 
       <button className="brand-lockup" onClick={() => project ? closeProject() : setView('home')} aria-label="Scripta home">
         <span className="brand-mark"><span /></span><span className="brand-word">scripta</span><span className="brand-dot">.</span>
       </button>
@@ -577,8 +601,10 @@ function App() {
         {view === 'workspace' && project ? <><span className="crumb-muted">Workspace</span><ChevronRight size={14} /><span className="crumb-current">{project.name}</span></> : view === 'docs' ? <><span className="crumb-muted">Library</span><ChevronRight size={14} /><span className="crumb-current">Documentation</span></> : <span className="crumb-current">Document studio</span>}
       </div>
       <div className="topbar-actions">
+        <button className="theme-toggle-button" onClick={toggleTheme} title={`Switch to ${isDarkTheme ? 'light' : 'dark'} mode`} aria-label={`Switch to ${isDarkTheme ? 'light' : 'dark'} mode`}>{isDarkTheme ? <Sun size={16} /> : <Moon size={16} />}<span>{isDarkTheme ? 'Light mode' : 'Dark mode'}</span></button>
         <button className="topbar-link" onClick={() => { setShowDocs(false); setView('docs'); }}><BookOpen size={15} /> <span>Documentation</span></button>
         <button className="topbar-icon" title="Settings" onClick={() => setShowSettings(true)}><Settings size={17} /></button>
+        {view === 'workspace' && !isMobile && <button className="topbar-icon" title="Hide Scripta header" aria-label="Hide Scripta header" onClick={() => setWorkspaceHeaderHidden(true)}><ChevronUp size={18} /></button>}
         <button className="avatar-button" title="Local workspace"><span> S </span></button>
       </div>
     </header>
@@ -590,7 +616,7 @@ function App() {
           <h1>Good ideas deserve<br /><em>beautiful pages.</em></h1>
           <p>Write naturally. Shape every detail. Compile real LaTeX — right here on your device.</p>
           <div className="hero-actions">
-            <button className="primary-button" onClick={() => void createBlankProject()}><Plus size={17} /> New document</button>
+            <button className="primary-button" onClick={openNewDocumentDialog}><Plus size={17} /> New document</button>
             <button className="secondary-button" onClick={() => void openFolder()}><FolderOpen size={17} /> Open project folder</button>
           </div>
           <div className="hero-assurance"><ShieldCheck size={15} /> Your files stay on your device <span>·</span> No account required</div>
@@ -603,7 +629,7 @@ function App() {
         </div>
       </section>
 
-      <section className="home-content">
+      <section className="home-content" id="template-gallery">
         <div className="section-heading-row">
           <div><div className="eyebrow">A PLACE FOR EVERY KIND OF WORK</div><h2>Start with a good foundation.</h2><p>Choose a design, or bring a project you already have.</p></div>
           <div className="home-tabs"><button className={homeTab === 'templates' ? 'active' : ''} onClick={() => setHomeTab('templates')}>Templates</button><button className={homeTab === 'recent' ? 'active' : ''} onClick={() => { setHomeTab('recent'); void refreshProjects(); }}>Recent projects</button></div>
@@ -635,7 +661,7 @@ function App() {
 
     {view === 'docs' && <main className="docs-page"><Documentation onInsert={project ? insertSnippet : undefined} onClose={() => setView(project ? 'workspace' : 'home')} /></main>}
 
-    {view === 'workspace' && project && <main className={`workspace ${!showSidebar ? 'sidebar-hidden' : ''} ${!showPreview ? 'preview-hidden' : ''} ${isMobile ? `mobile-panel-${mobilePanel}` : ''}`} style={{ '--sidebar-width': `${sidebarWidth}px`, '--preview-width': `${previewWidth}%` } as unknown as CSSProperties}>
+    {view === 'workspace' && project && <main className={`workspace ${!showSidebar ? 'sidebar-hidden' : ''} ${!showPreview ? 'preview-hidden' : ''} ${view === 'workspace' && workspaceHeaderHidden ? 'topbar-hidden' : ''} ${isMobile ? `mobile-panel-${mobilePanel}` : ''}`} style={{ '--sidebar-width': `${sidebarWidth}px`, '--preview-width': `${previewWidth}%` } as unknown as CSSProperties}>
       <div className="workspace-toolbar">
         <div className="workspace-project-title">
           <button className="small-icon-button" onClick={closeProject} title="Back to dashboard"><ArrowLeft size={17} /></button>
@@ -695,7 +721,7 @@ function App() {
 
         <section className="editor-panel panel">
           <div className="editor-file-tabs">
-            <div className="tabs-list">{openTabs.map(tab => <button key={tab} className={`file-tab ${activePath === tab ? 'active' : ''}`} onClick={() => chooseTab(tab)}><FileCode2 size={14} /><span>{tab.split('/').pop()}</span><i onClick={event => { event.stopPropagation(); closeTab(tab); }}><X size={12} /></i></button>)}</div>
+            <div className="tabs-list">{openTabs.map(tab => <button key={tab} className={`file-tab ${activePath === tab ? 'active' : ''} ${closingTabs.includes(tab) ? 'is-closing' : ''}`} onClick={() => chooseTab(tab)}><FileCode2 size={14} /><span>{tab.split('/').pop()}</span><i role="button" aria-label={`Close ${tab}`} onClick={event => { event.stopPropagation(); closeTab(tab); }}><X size={12} /></i></button>)}</div>
             <button className="tabs-add" title="New file" onClick={addNewFile}><Plus size={15} /></button>
           </div>
           <div className="editor-context-bar">
@@ -704,7 +730,7 @@ function App() {
               {mode === 'source' ? <><span className="language-chip">LaTeX</span><button onClick={() => setSearchOpen(value => !value)} title="Find in file"><Search size={14} /></button></> : <span className="visual-chip"><Sparkles size={13} /> WORD-LIKE EDITING</span>}
             </div>
           </div>
-          {mode === 'source' ? <div className="monaco-wrap">
+          {mode === 'source' ? <div className={`monaco-wrap ${fileSwitching ? 'file-switching' : ''}`}>
             {activeFile && isTextFile(activeFile) ? <Editor
               height="100%" language={activePath.endsWith('.tex') ? 'latex' : activePath.endsWith('.bib') ? 'plaintext' : activePath.endsWith('.json') ? 'json' : 'plaintext'}
               theme={preferences.editorTheme} value={source} onMount={onEditorMount}
@@ -734,6 +760,15 @@ function App() {
     </main>}
 
     {showDocs && <div className="overlay docs-overlay" onMouseDown={event => { if (event.target === event.currentTarget) setShowDocs(false); }}><div className="docs-modal"><Documentation embedded onInsert={insertSnippet} onClose={() => setShowDocs(false)} /></div></div>}
+
+    {modal === 'new-document' && <div className="overlay" onMouseDown={event => { if (event.target === event.currentTarget) setModal(null); }}><div className="simple-modal new-document-modal">
+      <div className="modal-titlebar"><div><div className="eyebrow">NEW DOCUMENT</div><h2>How would you like to begin?</h2><p>Start with a clean page or use a professionally designed LaTeX preset.</p></div><button className="icon-button" onClick={() => setModal(null)} aria-label="Close"><X size={18} /></button></div>
+      <div className="new-document-choices">
+        <button className="new-document-choice" onClick={() => { setModal(null); void createBlankProject(); }}><span className="new-document-choice-icon"><FilePlus2 size={21} /></span><b>Blank document</b><small>Start from a simple editable document with no preset styling.</small><span className="new-document-choice-action">Start blank <ArrowRight size={14} /></span></button>
+        <button className="new-document-choice" onClick={() => { setModal(null); setHomeTab('templates'); setTemplateCategory('All'); window.requestAnimationFrame(() => document.getElementById('template-gallery')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); }}><span className="new-document-choice-icon"><BookOpen size={21} /></span><b>Use a preset</b><small>Browse The Argument, Disputatio and the rest of the template collection.</small><span className="new-document-choice-action">Browse presets <ArrowRight size={14} /></span></button>
+      </div>
+      <div className="new-document-footer"><span>Every preset remains fully editable as standard .tex source.</span><button className="text-button" onClick={() => setModal(null)}>Cancel</button></div>
+    </div></div>}
 
     {modal === 'preview' && previewPreset && <div className="overlay" onMouseDown={event => { if (event.target === event.currentTarget) setModal(null); }}><div className="template-preview-modal">
       <div className="modal-titlebar"><div><div className="eyebrow">TEMPLATE PREVIEW</div><h2>{previewPreset.name}</h2><p>{previewPreset.subtitle} · {previewPreset.category} · {previewPreset.level}</p></div><button className="icon-button" onClick={() => setModal(null)}><X size={19} /></button></div>
@@ -771,7 +806,7 @@ function SettingsModal({ preferences, onChange, onClose }: { preferences: Editor
       <div className="settings-content">
         {section === 'Appearance' && <><h3>Appearance</h3><p>Make the workspace comfortable to read and write in.</p><label className="settings-row"><span><b>Application theme</b><small>Choose a light or dark workspace.</small></span><select value={preferences.theme} onChange={event => update('theme', event.target.value as EditorPreferences['theme'])}><option value="light">Light</option><option value="dark">Dark</option><option value="system">System</option></select></label><label className="settings-row"><span><b>Accent colour</b><small>Used for active controls and key actions.</small></span><input type="color" value={preferences.accent} onChange={event => update('accent', event.target.value)} /></label></>}
         {section === 'Editor' && <><h3>Editor</h3><p>Adjust the source editor for your preferred workflow.</p><label className="settings-row"><span><b>Editor font size</b><small>Monaco source editor size.</small></span><select value={preferences.fontSize} onChange={event => update('fontSize', Number(event.target.value))}>{[12, 13, 14, 15, 16, 17, 18].map(size => <option key={size} value={size}>{size}px</option>)}</select></label><label className="settings-row"><span><b>Editor theme</b><small>Independent from the application theme.</small></span><select value={preferences.editorTheme} onChange={event => update('editorTheme', event.target.value as EditorPreferences['editorTheme'])}><option value="vs">Light</option><option value="vs-dark">Dark</option></select></label></>}
-        {section === 'Compilation' && <><h3>Compilation</h3><p>Control when the local WebAssembly compiler runs.</p><label className="settings-row"><span><b>Automatic compilation</b><small>Build after a pause in editing.</small></span><input type="checkbox" checked={preferences.autoCompile} onChange={event => update('autoCompile', event.target.checked)} /></label><label className="settings-row"><span><b>Build delay</b><small>Wait after the last edit before compiling.</small></span><select value={preferences.autoCompileDelay} onChange={event => update('autoCompileDelay', Number(event.target.value))}><option value={800}>0.8 seconds</option><option value={1400}>1.4 seconds</option><option value={2200}>2.2 seconds</option><option value={3000}>3 seconds</option></select></label><label className="settings-row"><span><b>LaTeX engine</b><small>Choose the compiler for new builds.</small></span><select value={preferences.engine} onChange={event => update('engine', event.target.value as EditorPreferences['engine'])}><option value="auto">Auto detect</option><option value="pdflatex">pdfLaTeX</option><option value="xelatex">XeLaTeX</option></select></label><div className="settings-note"><Info size={15} /> First compilation may download the TeX runtime and missing packages. Files are compiled in your browser.</div></>}
+        {section === 'Compilation' && <><h3>Compilation</h3><p>Control when the local WebAssembly compiler runs.</p><label className="settings-row"><span><b>Automatic compilation</b><small>Build after a pause in editing.</small></span><input type="checkbox" checked={preferences.autoCompile} onChange={event => update('autoCompile', event.target.checked)} /></label><label className="settings-row"><span><b>Build delay</b><small>Wait after the last edit before compiling.</small></span><select value={preferences.autoCompileDelay} onChange={event => update('autoCompileDelay', Number(event.target.value))}><option value={800}>0.8 seconds</option><option value={1400}>1.4 seconds</option><option value={2200}>2.2 seconds</option><option value={3000}>3 seconds</option></select></label><label className="settings-row"><span><b>LaTeX engine</b><small>pdfLaTeX is the recommended default. Choose XeLaTeX when you need fontspec or system fonts.</small></span><select value={preferences.engine} onChange={event => update('engine', event.target.value as EditorPreferences['engine'])}><option value="auto">Auto detect</option><option value="pdflatex">pdfLaTeX</option><option value="xelatex">XeLaTeX</option></select></label><div className="settings-note"><Info size={15} /> First compilation may download the TeX runtime and missing packages. Files are compiled in your browser. If Auto encounters a missing XeLaTeX format, Scripta retries with pdfLaTeX.</div></>}
         {section === 'Saving & recovery' && <><h3>Saving & recovery</h3><p>Browser recovery and project-folder saving are separate.</p><div className="settings-note"><ShieldCheck size={16} /> Scripta stores recovery snapshots in IndexedDB on this device. Use Save to write ordinary files to a folder you choose, or export the whole project as a ZIP.</div><div className="settings-note muted"><Info size={15} /> Clearing browser data can remove recovery snapshots. They are not a replacement for a folder save or ZIP backup.</div></>}
         {section === 'Privacy' && <><h3>Privacy</h3><p>Your documents are kept local by default.</p><div className="privacy-list"><span><Check size={15} /> No account or cloud database.</span><span><Check size={15} /> Source compiled locally in WebAssembly.</span><span><Check size={15} /> Local recovery stored in this browser.</span><span><Info size={15} /> The first compiler run and missing TeX packages may be downloaded from the configured runtime/package hosts. Document source is not sent to a compilation server.</span></div></>}
       </div>

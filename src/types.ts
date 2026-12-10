@@ -61,7 +61,7 @@ export const DEFAULT_PREFERENCES: EditorPreferences = {
   fontSize: 14,
   autoCompile: false,
   autoCompileDelay: 1400,
-  engine: 'auto',
+  engine: 'pdflatex',
   previewZoom: 100,
   accent: '#2c7771',
 };

@@ -11,7 +11,7 @@ This archive contains the **contents of the repository root** (there is no enclo
 5. In GitHub, open **Settings → Pages** and set **Build and deployment → Source** to **GitHub Actions**. Do not select “Deploy from a branch”.
 6. Open the **Actions** tab. Wait for “Deploy Scripta to GitHub Pages” to finish successfully, then open the Pages URL.
 
-The deployed page should load a built bundle under `/assets/...`. It should **not** show `/src/main.tsx` in the page source. If you still see a blank page, open the Actions run and inspect the failed step; also check that `.github/workflows/deploy.yml` is at the repository root, not inside another folder.
+The deployed page should load a built bundle under `/assets/...`. It should **not** show `/src/main.tsx` in the page source. If you still see a blank page, open the Actions run and inspect the failed step; also check that `.github/workflows/deploy.yml` is at the repository root, not inside another folder. The workflow has already been used successfully for this repository.
 
 ## Local development
 

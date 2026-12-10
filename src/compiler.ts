@@ -46,9 +46,35 @@ export async function compileProject(
   }
   const compiler = await getCompiler(onProgress);
   onProgress?.('Typesetting your document…');
-  return compiler.compile(main.text, {
-    mainFile: project.mainFile,
-    engine,
-    additionalFiles,
-  });
+  const compileOptions = { mainFile: project.mainFile, engine, additionalFiles };
+  const result = await compiler.compile(main.text, compileOptions);
+  const diagnostic = `${result.error || ''}\n${result.log || ''}`;
+
+  // Some hosted runtime releases have temporarily omitted XeLaTeX's generated
+  // format file even though the WASM engine itself is present. When Auto chose
+  // XeLaTeX for an otherwise ordinary document, retry once with the fully
+  // supported pdfLaTeX format instead of leaving the user with a hard failure.
+  if (!result.success && engine === 'auto' && /xelatex\.fmt/i.test(diagnostic)) {
+    onProgress?.('XeLaTeX format is unavailable; retrying with pdfLaTeX…');
+    const fallback = await compiler.compile(main.text, { ...compileOptions, engine: 'pdflatex' });
+    if (fallback.success) {
+      return {
+        ...fallback,
+        log: `Auto retry: this runtime did not provide xelatex.fmt, so Scripta successfully rebuilt the document with pdfLaTeX.\n\n${fallback.log || ''}`,
+      };
+    }
+    return {
+      ...fallback,
+      error: `${fallback.error || 'pdfLaTeX retry also failed.'}\n\nThe initial Auto/XeLaTeX attempt could not find xelatex.fmt.`,
+      log: `${diagnostic}\n\n--- pdfLaTeX retry ---\n${fallback.log || ''}`,
+    };
+  }
+
+  if (!result.success && engine === 'xelatex' && /xelatex\.fmt/i.test(diagnostic)) {
+    return {
+      ...result,
+      error: `${result.error || 'XeLaTeX could not start.'}\n\nThis hosted runtime is missing the XeLaTeX format file. Choose pdfLaTeX in Settings → Compilation for this document, or retry XeLaTeX after the runtime is updated.`,
+    };
+  }
+  return result;
 }
