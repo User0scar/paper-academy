@@ -1,83 +1,105 @@
 % THE ARGUMENT — Philosophy Paper
-% A clean, serif-led structure inspired by the uploaded contingency paper:
-% centered title, contents, definitions, numbered argument, objections and conclusion.
+% Clean academic layout: ornamented title page, contents, numbered sections, definition and argument
+% boxes, objections and replies. Compiles quickly with pdfLaTeX (core packages only).
 \documentclass[11pt,a4paper]{article}
-
-\usepackage[margin=26mm,headheight=16pt]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
-\usepackage{newtxtext,newtxmath}
-\usepackage{xcolor}
-\usepackage{titlesec}
-\usepackage{fancyhdr}
+\usepackage{lmodern}
+\usepackage[a4paper,top=26mm,bottom=26mm,left=30mm,right=30mm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb}
 \usepackage{enumitem}
-\usepackage{tcolorbox}
-\usepackage{hyperref}
 \usepackage{microtype}
-\definecolor{deepteal}{HTML}{174C55}
-\definecolor{teal}{HTML}{2A7B78}
-\definecolor{mist}{HTML}{EEF5F4}
-\definecolor{inkgray}{HTML}{59656B}
-\hypersetup{colorlinks=true,linkcolor=deepteal,urlcolor=teal}
-\pagestyle{fancy}
-\fancyhf{}
-\lhead{\small\color{inkgray}\nouppercase{\leftmark}}
-\rhead{\small\color{inkgray}PHILOSOPHY}
-\cfoot{\small\color{inkgray}\thepage}
-\renewcommand{\headrulewidth}{0.35pt}
-\titleformat{\section}{\Large\bfseries\color{deepteal}}{\thesection}{0.7em}{}[\vspace{2pt}{\color{teal}\titlerule}]
-\titleformat{\subsection}{\large\bfseries\color{teal}}{\thesubsection}{0.7em}{}
-\setlength{\parindent}{1.15em}
-\setlength{\parskip}{2pt}
-\newtcolorbox{argumentbox}{colback=mist,colframe=mist,boxrule=0pt,arc=1mm,left=4mm,right=4mm,top=3mm,bottom=3mm}
-\newtcolorbox{definitionbox}{colback=white,colframe=teal,boxrule=0.7pt,arc=1mm,left=3mm,right=3mm,top=2mm,bottom=2mm}
+\usepackage{pifont}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{xcolor}
+\definecolor{accent}{HTML}{0C5A2E}
+\definecolor{panel}{HTML}{EEF5F0}
+\definecolor{muted}{HTML}{5C6670}
+\usepackage[colorlinks=true,linkcolor=accent,urlcolor=accent,citecolor=accent]{hyperref}
+
+% ---- Page style: small-caps title left, page number right ----
+\newcommand{\papertitle}{The Title of Your Argument}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\scshape\color{muted}\papertitle}
+\fancyhead[R]{\small\color{muted}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ---- Headings ----
+\titleformat{\section}{\Large\bfseries\color{accent}}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\itshape}{}{0em}{}
+\titlespacing*{\section}{0pt}{2.2ex plus 1ex}{1.2ex}
+\setlength{\parindent}{0pt}\setlength{\parskip}{0.65em}
+\setlist{itemsep=3pt,topsep=3pt}
+
+% ---- Boxes (no heavy packages) ----
+\newsavebox{\calloutbox}\setlength{\fboxsep}{9pt}\setlength{\fboxrule}{0.6pt}
+\newenvironment{callout}[1]{%
+  \begin{lrbox}{\calloutbox}\begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+  {\bfseries\color{accent}#1}\par\smallskip}{%
+  \end{minipage}\end{lrbox}\par\medskip\noindent\fcolorbox{accent}{panel}{\usebox{\calloutbox}}\par\medskip}
 
 \begin{document}
+\thispagestyle{empty}
 \begin{center}
-{\small\textcolor{teal}{\MakeUppercase{A PHILOSOPHICAL PAPER}}}\par\vspace{7mm}
-{\huge\bfseries\color{deepteal} The Title of Your Argument}\par\vspace{3mm}
-{\large\color{inkgray} A subtitle that states the question under examination}\par\vspace{8mm}
-{\large Author Name}\par\vspace{2mm}
-{\small\color{inkgray} Independent Study / Institution \quad $\vert$ \quad \today}
+\vspace*{0.2\textheight}
+{\color{accent}\Huge\ding{167}}\par\vspace{10mm}
+{\Huge\bfseries\color{accent} THE TITLE\\[2mm]OF YOUR ARGUMENT}\par\vspace{5mm}
+{\large\itshape\color{muted} A subtitle that states the question under examination}\par\vspace{14mm}
+{\Large Author Name}\par\vspace{2mm}
+{\color{muted}\today}\par
 \end{center}
-\vspace{4mm}{\color{teal}\rule{\linewidth}{1pt}}
-\section*{About this paper}
-Briefly explain the question, the position you intend to defend, and the limits of the discussion. This short orientation is optional, but useful when writing for readers who are new to the topic.
+\newpage
+
 \tableofcontents
 \newpage
+
+\section*{About the author and this paper}
+Briefly introduce yourself and the question you are investigating. Say who the paper is written for and what you hope the reader will take away. Mention honestly any limits of your background, since readers value candour.
+
 \section{Preliminary distinctions}
-Before presenting the argument, define the principal terms. Keep each definition concise and use the same terminology consistently throughout the paper.
-\begin{definitionbox}
-\textbf{Term one:} Give a clear definition. If the term has several meanings, state which meaning is used here.\par
-\textbf{Term two:} Define the second key concept and explain how it differs from the first.
-\end{definitionbox}
+Before presenting the argument, define the principal terms. Keep each definition concise and use the same terminology consistently throughout.
+
+\begin{callout}{Definitions}
+\textbf{Term one:} what the term means in this paper.\par
+\textbf{Term two:} how it differs from the first.
+\end{callout}
+
+For example, a short illustration can show the reader how a distinction works before it is used in the argument.
+
 \section{The central question}
 State the disputed question in a direct form. Explain why it arises and identify the most important competing answers.
+
 \section{The argument}
-Introduce the reasoning before listing its premises. Each premise should be stated clearly, and the paragraphs that follow should defend the premises in turn.
-\begin{argumentbox}
-\textbf{The argument}\par\vspace{2pt}
-\begin{enumerate}[leftmargin=2em,itemsep=4pt]
+Introduce the reasoning before listing its premises. Each premise should be clear, and the sections that follow defend them in turn.
+
+\begin{callout}{The argument}
+\begin{enumerate}[leftmargin=1.6em,itemsep=3pt]
 \item First premise: state the initial claim.
-\item Second premise: state the next claim and its connection to the first.
-\item Third premise: add any necessary bridge principle.
+\item Second premise: state the next claim and how it connects to the first.
+\item Third premise: add any bridge principle you rely on.
 \item Therefore, state the conclusion that follows if the premises are true.
 \end{enumerate}
-\end{argumentbox}
+\end{callout}
+
 \subsection{Defence of the premises}
 Explain why each premise should be accepted. Clarify assumptions and support important claims with examples or references.
+
 \section{Objections and replies}
-\subsection{First objection}
-Present the objection in its strongest reasonable form. Avoid weakening it simply to make the reply easier.
-\subsection{Reply}
-Answer the objection directly. Explain whether it fails, requires a qualification, or reveals a limitation in the original argument.
-\subsection{Further objection}
+\subsection{Objection one}
+Present the objection in its strongest reasonable form. Avoid weakening it merely to make the reply easier.
+
+\textbf{Reply.} Answer the objection directly. Say whether it fails, needs a qualification, or reveals a limit of the argument.
+
+\subsection{Objection two}
 Add another challenge, followed by a careful response.
-\section{Conclusion}
-Summarise what has been established, what remains disputed and what the argument does not attempt to prove.
-\section*{References}
-\begin{enumerate}[leftmargin=2em,label={\arabic*.},itemsep=2pt]
-\item Author, \textit{Title} (Publisher, Year).
-\item Author, ``Article Title,'' \textit{Journal} volume (Year): pages.
+
+\section{Conclusion and further reading}
+Summarise what has been established, what remains disputed, and what the argument does not attempt to prove. If you recommend books, list them below.
+
+\begin{enumerate}[label=\arabic*.,leftmargin=1.8em]
+\item Author, \textit{Title of a Recommended Book}.
+\item Author, \textit{Another Recommended Book}.
 \end{enumerate}
 \end{document}

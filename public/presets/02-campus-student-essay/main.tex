@@ -1,33 +1,16 @@
 % CAMPUS — Student Essay
 % A classic student-paper layout with a restrained navy and teal palette.
 \documentclass[11pt,a4paper]{article}
-
 \usepackage[margin=25mm,headheight=15pt]{geometry}
-\usepackage[T1]{fontenc}
-\usepackage[utf8]{inputenc}
-\usepackage{newtxtext,newtxmath}
-\usepackage{xcolor}
-\usepackage{titlesec}
-\usepackage{fancyhdr}
-\usepackage{enumitem}
-\usepackage{hyperref}
-\usepackage{microtype}
-\definecolor{navy}{HTML}{1E3557}
-\definecolor{teal}{HTML}{187C80}
-\definecolor{pale}{HTML}{EAF2F3}
-\definecolor{gray}{HTML}{687482}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage{newtxtext,newtxmath}
+\usepackage{xcolor}\usepackage{titlesec}\usepackage{fancyhdr}\usepackage{enumitem}\usepackage{hyperref}\usepackage{microtype}
+\definecolor{navy}{HTML}{1E3557}\definecolor{teal}{HTML}{187C80}\definecolor{pale}{HTML}{EAF2F3}\definecolor{gray}{HTML}{687482}
 \hypersetup{colorlinks=true,linkcolor=teal,urlcolor=teal}
-\pagestyle{fancy}
-\fancyhf{}
-\lhead{\small\textcolor{gray}{COURSE / CLASS}}
-\rhead{\small\textcolor{gray}{STUDENT ESSAY}}
-\cfoot{\small\textcolor{gray}{\thepage}}
+\pagestyle{fancy}\fancyhf{}\lhead{\small\textcolor{gray}{COURSE / CLASS}}\rhead{\small\textcolor{gray}{STUDENT ESSAY}}\cfoot{\small\textcolor{gray}{\thepage}}
 \renewcommand{\headrulewidth}{0.4pt}
 \titleformat{\section}{\Large\bfseries\color{navy}}{\thesection.}{0.65em}{}[\vspace{2pt}{\color{teal}\titlerule}]
 \titleformat{\subsection}{\large\bfseries\color{teal}}{\thesubsection}{0.65em}{}
-\setlength{\parindent}{1.2em}
-\setlength{\parskip}{2pt}
-
+\setlength{\parindent}{1.2em}\setlength{\parskip}{2pt}
 \begin{document}
 \begin{flushright}\small\color{gray} Student name \\ Course / Teacher \\ School or Institution \\ \today\end{flushright}
 \vspace{8mm}

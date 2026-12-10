@@ -1,36 +1,17 @@
 % DISPUTATIO — Scholastic Treatise
 % Classical book-like layout with oxblood and antique-gold accents.
 \documentclass[11pt, a4paper, openany]{book}
-
 \usepackage[inner=30mm,outer=25mm,top=25mm,bottom=27mm,headheight=16pt]{geometry}
-\usepackage[T1]{fontenc}
-\usepackage[utf8]{inputenc}
-\usepackage{newtxtext,newtxmath}
-\usepackage{xcolor}
-\usepackage{titlesec}
-\usepackage{fancyhdr}
-\usepackage{enumitem}
-\usepackage{tcolorbox}
-\usepackage{hyperref}
-\usepackage{microtype}
-\definecolor{oxblood}{HTML}{6C2738}
-\definecolor{antique}{HTML}{B28A45}
-\definecolor{parchment}{HTML}{F7F2E8}
-\definecolor{gray}{HTML}{69645E}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage{newtxtext,newtxmath}
+\usepackage{xcolor}\usepackage{titlesec}\usepackage{fancyhdr}\usepackage{enumitem}\usepackage{tcolorbox}\usepackage{hyperref}\usepackage{microtype}
+\definecolor{oxblood}{HTML}{6C2738}\definecolor{antique}{HTML}{B28A45}\definecolor{parchment}{HTML}{F7F2E8}\definecolor{gray}{HTML}{69645E}
 \hypersetup{colorlinks=true,linkcolor=oxblood,urlcolor=antique}
-\pagestyle{fancy}
-\fancyhf{}
-\fancyhead[LE,RO]{\small\color{gray}\thepage}
-\fancyhead[LO]{\small\color{gray}\nouppercase{\rightmark}}
-\fancyhead[RE]{\small\color{gray}\nouppercase{\leftmark}}
-\renewcommand{\headrulewidth}{0.4pt}
+\pagestyle{fancy}\fancyhf{}\fancyhead[LE,RO]{\small\color{gray}\thepage}\fancyhead[LO]{\small\color{gray}\nouppercase{\rightmark}}\fancyhead[RE]{\small\color{gray}\nouppercase{\leftmark}}\renewcommand{\headrulewidth}{0.4pt}
 \titleformat{\chapter}[display]{\normalfont\centering\color{oxblood}}{\small\scshape\color{antique} CHAPTER \thechapter}{8pt}{\Huge\bfseries}[\vspace{5pt}{\color{antique}\titlerule}]
 \titleformat{\section}{\Large\bfseries\color{oxblood}}{\thesection}{0.7em}{}[\vspace{2pt}{\color{antique}\titlerule}]
 \titleformat{\subsection}{\large\itshape\color{gray}}{\thesubsection}{0.7em}{}
-\setlength{\parindent}{1.2em}
-\setlength{\parskip}{2pt}
+\setlength{\parindent}{1.2em}\setlength{\parskip}{2pt}
 \newtcolorbox{respondeo}{colback=parchment,colframe=antique,boxrule=0.8pt,arc=0mm,left=4mm,right=4mm,top=3mm,bottom=3mm}
-
 \begin{document}
 \begin{titlepage}\centering\vspace*{18mm}
 {\small\scshape\color{antique} A STUDY IN PHILOSOPHY}\par\vspace{13mm}

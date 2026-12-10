@@ -1,65 +1,75 @@
 import { useEffect, useRef } from 'react';
-import { Bold, Italic, Underline, List, ListOrdered, Heading1, Heading2, Quote, Minus, Sigma } from 'lucide-react';
-import { sanitizeVisualHtml } from './latex';
+import { Bold, Code, Heading1, Heading2, Heading3, Italic, List, ListOrdered, Minus, Pilcrow, Quote, Redo2, Sigma, Underline, Undo2 } from 'lucide-react';
+import { chip, getMeta, setMeta, stampHashes, texToVisual, visualToTex } from './latex';
 
-type Props = { html: string; onChange: (html: string) => void; disabled?: boolean };
+type Props = { source: string; onChange: (tex: string) => void };
 
-export function VisualEditor({ html, onChange, disabled = false }: Props) {
+export function VisualEditor({ source, onChange }: Props) {
   const canvas = useRef<HTMLDivElement>(null);
+  const timer = useRef<number>();
+  const pending = useRef(false);
+  const latest = useRef({ source, onChange });
+  latest.current = { source, onChange };
+
+  const flush = () => {
+    window.clearTimeout(timer.current);
+    if (!pending.current || !canvas.current) return;
+    pending.current = false;
+    const tex = visualToTex(latest.current.source, canvas.current);
+    if (tex !== latest.current.source) latest.current.onChange(tex);
+  };
+  const touch = () => { pending.current = true; window.clearTimeout(timer.current); timer.current = window.setTimeout(flush, 280); };
 
   useEffect(() => {
-    if (canvas.current && canvas.current.innerHTML !== html) canvas.current.innerHTML = html;
-  }, [html]);
+    const el = canvas.current!;
+    el.innerHTML = texToVisual(latest.current.source);
+    stampHashes(el);
+    return () => flush();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  function run(command: string, value?: string) {
-    if (disabled || !canvas.current) return;
-    canvas.current.focus();
-    document.execCommand(command, false, value);
-    onChange(sanitizeVisualHtml(canvas.current.innerHTML));
-  }
+  const meta = (key: 'title' | 'author', v: string) => { flush(); latest.current.onChange(setMeta(latest.current.source, key, v)); };
+  const hasTitle = /^\\title\{/m.test(source);
 
-  function insertMath() {
-    if (!canvas.current || disabled) return;
-    const formula = window.prompt('Enter a LaTeX expression (without $ signs):', 'E = mc^2');
-    if (!formula) return;
-    canvas.current.focus();
-    const span = document.createElement('span');
-    span.dataset.math = formula;
-    span.textContent = ` ${formula} `;
-    const selection = window.getSelection();
-    if (selection?.rangeCount) {
-      const range = selection.getRangeAt(0);
-      range.deleteContents();
-      range.insertNode(span);
-      range.setStartAfter(span);
-      range.collapse(true);
-      selection.removeAllRanges();
-      selection.addRange(range);
-    } else canvas.current.append(span);
-    onChange(sanitizeVisualHtml(canvas.current.innerHTML));
-  }
+  const run = (cmd: string, value?: string) => { canvas.current?.focus(); document.execCommand(cmd, false, value); touch(); };
+  const insertMath = () => {
+    const f = window.prompt('LaTeX formula (without $ signs):', 'E = mc^2');
+    if (!f) return;
+    canvas.current?.focus();
+    document.execCommand('insertHTML', false, `${chip(`$${f}$`, f, true)}&#8203;`);
+    touch();
+  };
+  const editChip = (target: HTMLElement) => {
+    const el = target.closest('.raw-inline') as HTMLElement | null;
+    if (!el) return;
+    const current = decodeURIComponent(el.dataset.raw || '');
+    const next = window.prompt('Edit LaTeX:', current);
+    if (next === null || next === current) return;
+    el.dataset.raw = encodeURIComponent(next);
+    el.textContent = next.length > 34 ? `${next.slice(0, 33)}…` : next;
+    touch();
+  };
 
-  const controls = [
-    { icon: Heading1, label: 'Heading 1', action: () => run('formatBlock', 'h1') },
-    { icon: Heading2, label: 'Heading 2', action: () => run('formatBlock', 'h2') },
-    { icon: Bold, label: 'Bold', action: () => run('bold') },
-    { icon: Italic, label: 'Italic', action: () => run('italic') },
-    { icon: Underline, label: 'Underline', action: () => run('underline') },
-    { icon: List, label: 'Bulleted list', action: () => run('insertUnorderedList') },
-    { icon: ListOrdered, label: 'Numbered list', action: () => run('insertOrderedList') },
-    { icon: Quote, label: 'Quote', action: () => run('formatBlock', 'blockquote') },
-    { icon: Sigma, label: 'Insert equation', action: insertMath },
-    { icon: Minus, label: 'Divider', action: () => run('insertHorizontalRule') },
+  const tools: Array<[typeof Bold, string, () => void] | null> = [
+    [Undo2, 'Undo', () => run('undo')], [Redo2, 'Redo', () => run('redo')], null,
+    [Heading1, 'Section', () => run('formatBlock', 'h1')], [Heading2, 'Subsection', () => run('formatBlock', 'h2')],
+    [Heading3, 'Subsubsection', () => run('formatBlock', 'h3')], [Pilcrow, 'Paragraph', () => run('formatBlock', 'p')], null,
+    [Bold, 'Bold', () => run('bold')], [Italic, 'Italic', () => run('italic')], [Underline, 'Underline', () => run('underline')],
+    [Code, 'Monospace', () => { const s = window.getSelection()?.toString(); if (s) run('insertHTML', `<code>${s.replace(/</g, '&lt;')}</code>`); }], null,
+    [List, 'Bulleted list', () => run('insertUnorderedList')], [ListOrdered, 'Numbered list', () => run('insertOrderedList')],
+    [Quote, 'Quote', () => run('formatBlock', 'blockquote')], [Sigma, 'Equation', insertMath], [Minus, 'Divider', () => run('insertHorizontalRule')],
   ];
 
   return <div className="visual-editor-shell">
-    <div className="visual-toolbar" role="toolbar" aria-label="Document formatting">
-      {controls.map(({ icon: Icon, label, action }) => <button key={label} type="button" title={label} aria-label={label} disabled={disabled} onMouseDown={event => event.preventDefault()} onClick={action}><Icon size={16} /></button>)}
-      <span className="toolbar-spacer" />
-      <span className="visual-mode-label">Visual writing</span>
+    <div className="visual-toolbar" role="toolbar" aria-label="Formatting">
+      {tools.map((t, i) => t ? <button key={t[1]} type="button" title={t[1]} aria-label={t[1]} onMouseDown={e => e.preventDefault()} onClick={t[2]}>{(() => { const I = t[0]; return <I size={16} />; })()}</button> : <span key={i} className="toolbar-divider" />)}
+      <span className="toolbar-spacer" /><span className="visual-mode-label">Visual · your preamble is preserved</span>
     </div>
     <div className="visual-paper-wrap">
-      <div ref={canvas} className={`visual-paper ${disabled ? 'is-disabled' : ''}`} contentEditable={!disabled} suppressContentEditableWarning spellCheck onInput={() => canvas.current && onChange(sanitizeVisualHtml(canvas.current.innerHTML))} onBlur={() => canvas.current && onChange(sanitizeVisualHtml(canvas.current.innerHTML))} />
+      {hasTitle && <div className="doc-meta"><label>Title<input value={getMeta(source, 'title')} placeholder="Document title" onChange={e => meta('title', e.target.value)} /></label><label>Author<input value={getMeta(source, 'author')} placeholder="Your name" onChange={e => meta('author', e.target.value)} /></label></div>}
+      <div ref={canvas} className="visual-paper" contentEditable suppressContentEditableWarning spellCheck
+        onInput={touch} onBlur={flush} onClick={e => editChip(e.target as HTMLElement)}
+        onPaste={e => { e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain')); }} />
     </div>
   </div>;
 }

@@ -12,7 +12,6 @@ export type Project = {
   files: ProjectFile[];
   templateId?: string;
   visualHtml?: string;
-  visualDraftFile?: string;
   directoryHandle?: FileSystemDirectoryHandle;
   createdAt: number;
   updatedAt: number;
@@ -47,7 +46,6 @@ export type SavedProjectSummary = Pick<Project, 'id' | 'name' | 'mainFile' | 'te
 
 export type EditorPreferences = {
   theme: 'light' | 'dark' | 'system';
-  editorTheme: 'vs' | 'vs-dark';
   fontSize: number;
   autoCompile: boolean;
   autoCompileDelay: number;
@@ -57,12 +55,11 @@ export type EditorPreferences = {
 };
 
 export const DEFAULT_PREFERENCES: EditorPreferences = {
-  theme: 'light',
-  editorTheme: 'vs',
+  theme: 'dark',
   fontSize: 14,
   autoCompile: false,
   autoCompileDelay: 1400,
   engine: 'pdflatex',
   previewZoom: 100,
-  accent: '#2c7771',
+  accent: '#0fa968',
 };

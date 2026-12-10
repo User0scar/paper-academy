@@ -1,7 +1,6 @@
 % DAYMARK — Everyday Notes
 % A light, friendly document for notes, plans, reflections and drafts.
 \documentclass[11pt,a4paper]{article}
-
 \usepackage[margin=24mm,headheight=24pt]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
@@ -18,20 +17,14 @@
 \definecolor{clay}{HTML}{B66A4A}
 \definecolor{muted}{HTML}{66736B}
 \hypersetup{colorlinks=true,linkcolor=forest,urlcolor=clay}
-\pagestyle{fancy}
-\fancyhf{}
-\lhead{\textcolor{muted}{\small DAYMARK / NOTES}}
-\rhead{\textcolor{muted}{\small \today}}
-\cfoot{\textcolor{muted}{\thepage}}
-\renewcommand{\headrulewidth}{0.4pt}
-\renewcommand{\headrule}{\hbox to\headwidth{\color{sage}\leaders\hrule height \headrulewidth\hfill}}
+\pagestyle{fancy}\fancyhf{}
+\lhead{\textcolor{muted}{\small DAYMARK / NOTES}}\rhead{\textcolor{muted}{\small \today}}\cfoot{\textcolor{muted}{\thepage}}
+\renewcommand{\headrulewidth}{0.4pt}\renewcommand{\headrule}{\hbox to\headwidth{\color{sage}\leaders\hrule height \headrulewidth\hfill}}
 \titleformat{\section}{\Large\bfseries\color{forest}}{}{0pt}{}[\vspace{2pt}{\color{sage}\titlerule}]
 \titleformat{\subsection}{\large\bfseries\color{clay}}{}{0pt}{}
 \setlist[itemize]{leftmargin=1.5em,itemsep=3pt,topsep=4pt}
-\setlength{\parindent}{0pt}
-\setlength{\parskip}{7pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{7pt}
 \newtcolorbox{highlight}{colback=sage,colframe=sage,boxrule=0pt,arc=2mm,left=3mm,right=3mm,top=2mm,bottom=2mm}
-
 \begin{document}
 {\Large\bfseries\color{forest} A page for thinking.}\hfill{\small\color{muted} PERSONAL NOTES}
 \vspace{3pt}

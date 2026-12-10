@@ -2,9 +2,9 @@ import { useMemo, useState } from 'react';
 import { BookOpen, Check, Clipboard, Search, X } from 'lucide-react';
 import { DOC_CATEGORIES, DOCS, type DocEntry } from './docs';
 
-type Props = { onInsert?: (code: string) => void; onClose?: () => void; onReplayTutorial?: () => void; embedded?: boolean };
+type Props = { onInsert?: (code: string) => void; onClose?: () => void; embedded?: boolean };
 
-export function Documentation({ onInsert, onClose, onReplayTutorial, embedded = false }: Props) {
+export function Documentation({ onInsert, onClose, embedded = false }: Props) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('LaTeX fundamentals');
   const [selectedId, setSelectedId] = useState('documentclass');
@@ -24,8 +24,8 @@ export function Documentation({ onInsert, onClose, onReplayTutorial, embedded = 
 
   return <div className={`docs-view ${embedded ? 'docs-embedded' : ''}`}>
     <div className="docs-header">
-      <div><div className="eyebrow">REFERENCE LIBRARY</div><h2>LaTeX reference</h2><p>Clear explanations, practical examples and snippets you can insert into your document.</p></div>
-      <div className="docs-header-actions">{onReplayTutorial && <button className="secondary-button compact" onClick={onReplayTutorial}>Replay tutorial</button>}{onClose && <button className="icon-button" onClick={onClose} aria-label="Close documentation"><X size={18} /></button>}</div>
+      <div><div className="eyebrow">REFERENCE LIBRARY</div><h2>LaTeX knowledge centre</h2><p>Clear explanations, practical examples and snippets you can insert into your document.</p></div>
+      {onClose && <button className="icon-button" onClick={onClose} aria-label="Close documentation"><X size={18} /></button>}
     </div>
     <div className="docs-layout">
       <aside className="docs-sidebar">
@@ -59,6 +59,5 @@ export function Documentation({ onInsert, onClose, onReplayTutorial, embedded = 
         </> : <div className="empty-state">Choose a topic to begin.</div>}
       </article>
     </div>
-    <div className="docs-shortcuts"><b>Workspace shortcuts</b><div><span><kbd>Ctrl / ⌘ + Enter</kbd> Compile</span><span><kbd>Ctrl / ⌘ + F</kbd> Find</span><span><kbd>Ctrl / ⌘ + H</kbd> Find and replace</span><span><kbd>Ctrl / ⌘ + S</kbd> Save to folder</span><span><kbd>Ctrl / ⌘ + Shift + S</kbd> Export ZIP</span><span><kbd>Ctrl / ⌘ + Shift + E</kbd> Toggle files</span><span><kbd>Ctrl / ⌘ + Shift + P</kbd> Toggle preview</span><span><kbd>Ctrl / ⌘ + Shift + 0–3</kbd> Layout presets</span></div></div>
   </div>;
 }

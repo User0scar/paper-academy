@@ -15,7 +15,7 @@ async function getCompiler(onProgress?: (label: string) => void) {
         enableCtan: true,
         enableLazyFS: true,
         enableDocCache: true,
-        maxRetries: 8,
+        maxRetries: 5,
         verbose: false,
         onProgress: (stage: string) => onProgress?.(stage),
       });
@@ -28,6 +28,8 @@ async function getCompiler(onProgress?: (label: string) => void) {
   }
   return compilerPromise;
 }
+
+export function prewarmCompiler() { void getCompiler().catch(() => undefined); }
 
 export async function compileProject(
   project: Project,
