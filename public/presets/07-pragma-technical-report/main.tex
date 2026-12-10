@@ -1,0 +1,58 @@
+% PRAGMA — Technical / Project Report
+% Structured, data-forward report design with navy and orange accents.
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=23mm,headheight=16pt]{geometry}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage{lmodern}
+\usepackage{xcolor}\usepackage{titlesec}\usepackage{fancyhdr}\usepackage{tcolorbox}\usepackage{booktabs}\usepackage{tabularx}\usepackage{enumitem}\usepackage{hyperref}\usepackage{microtype}
+\definecolor{midnight}{HTML}{172B4D}\definecolor{orange}{HTML}{E07832}\definecolor{bluewash}{HTML}{EDF2F8}\definecolor{gray}{HTML}{627083}\definecolor{green}{HTML}{387A68}
+\hypersetup{colorlinks=true,linkcolor=midnight,urlcolor=orange}
+\pagestyle{fancy}\fancyhf{}\lhead{\small\color{gray} PROJECT REPORT}\rhead{\small\color{gray} VERSION 1.0}\cfoot{\small\color{gray}\thepage}\renewcommand{\headrulewidth}{0.4pt}
+\titleformat{\section}{\Large\bfseries\color{midnight}}{\thesection}{0.7em}{}[\vspace{2pt}{\color{orange}\titlerule}]
+\titleformat{\subsection}{\large\bfseries\color{green}}{\thesubsection}{0.7em}{}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\newtcolorbox{summarybox}{colback=bluewash,colframe=bluewash,boxrule=0pt,arc=1mm,left=4mm,right=4mm,top=3mm,bottom=3mm}
+\begin{document}
+{\small\bfseries\color{orange} PRAGMA / TECHNICAL SERIES}\par\vspace{3pt}
+{\Huge\bfseries\color{midnight} Project or system report}\par
+{\large\color{gray} Scope, evaluation and recommendations}\par\vspace{8pt}
+\begin{tabularx}{\linewidth}{@{}lXlX@{}}
+\textbf{Prepared by} & Author / Team & \textbf{Date} & \today\\
+\textbf{Project} & Project name & \textbf{Version} & 1.0\\
+\textbf{Status} & Draft / Final & \textbf{Reference} & PR-001
+\end{tabularx}
+\vspace{8pt}\color{orange}\rule{\linewidth}{1.4pt}
+\section*{Executive summary}
+\begin{summarybox}
+State the objective, the approach taken, the most important result and the recommended next step. A decision-maker should understand the report's main message from this box alone.
+\end{summarybox}
+\tableofcontents
+\newpage
+\section{Purpose and scope}
+Describe the problem, intended audience, objectives and boundaries of the work. List what is and is not included.
+\section{Requirements}
+\begin{tabularx}{\linewidth}{@{}p{0.13\linewidth}X p{0.2\linewidth}@{}}\toprule\textbf{ID} & \textbf{Requirement} & \textbf{Priority}\\\midrule
+R-01 & Describe the first requirement. & High\\
+R-02 & Describe the second requirement. & Medium\\
+R-03 & Describe the third requirement. & Low\\\bottomrule\end{tabularx}
+\section{Methodology}
+Explain the process, tools, assumptions and evaluation criteria. Number the stages if readers need to reproduce the work.
+\begin{enumerate}[leftmargin=2em,itemsep=3pt]
+\item Preparation and baseline.
+\item Implementation or data collection.
+\item Verification and review.
+\end{enumerate}
+\section{Results}
+Present the key observations. Keep units, labels and data sources explicit.
+\begin{center}\begin{tabular}{lrr}\toprule\textbf{Metric} & \textbf{Baseline} & \textbf{Result}\\\midrule
+Measure A & 42 & 57\\Measure B & 18 & 23\\Measure C & 75\% & 88\%\\\bottomrule\end{tabular}\\[-1pt]{\small\color{gray}Table 1. Illustrative values; replace with measured results.}\end{center}
+\section{Risks and limitations}
+Identify dependencies, uncertainties and any limitations that affect how the results should be interpreted.
+\section{Recommendations}
+\begin{summarybox}\textbf{Recommended action}\par
+State the preferred next step, who owns it and what evidence would indicate that it has worked.
+\end{summarybox}
+\section{Conclusion}
+Summarise the outcome and the decisions that follow from it.
+\section*{Appendix / References}
+Add supporting material, definitions, references, equations, code samples or supplementary tables here.
+\end{document}

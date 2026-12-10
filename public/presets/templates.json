@@ -1,0 +1,169 @@
+{
+  "collection": "LaTeX Preset Collection - Visual Edition",
+  "version": 3,
+  "description": "Local-first LaTeX starter presets. The Argument and Disputatio are the two featured flagship philosophy templates.",
+  "presets": [
+    {
+      "id": "the-argument",
+      "folder": "04-the-argument-philosophy-paper",
+      "name": "The Argument",
+      "subtitle": "Philosophy Paper",
+      "category": "Philosophy",
+      "level": "Intermediate",
+      "style": "Clean serif layout inspired by the supplied contingency paper: centered title, contents, definitions, numbered argument, objections and reply. Featured flagship preset.",
+      "files": [
+        "main.tex",
+        "main.pdf"
+      ],
+      "featured": true,
+      "featuredOrder": 1,
+      "collectionRole": "flagship"
+    },
+    {
+      "id": "disputatio",
+      "folder": "05-disputatio-scholastic-treatise",
+      "name": "Disputatio",
+      "subtitle": "Scholastic Treatise",
+      "category": "Philosophy",
+      "level": "Advanced",
+      "style": "Book-like classical design with oxblood and antique gold, chapter openings, formal objections, Sed contra and Respondeo. Featured flagship preset.",
+      "files": [
+        "main.tex",
+        "main.pdf"
+      ],
+      "featured": true,
+      "featuredOrder": 2,
+      "collectionRole": "flagship"
+    },
+    {
+      "id": "daymark",
+      "folder": "01-daymark-everyday-notes",
+      "name": "Daymark",
+      "subtitle": "Everyday Notes",
+      "category": "Everyday",
+      "level": "Beginner",
+      "style": "Warm green and clay; sans-serif, lightweight page with quick sections and a highlight panel.",
+      "files": [
+        "main.tex",
+        "main.pdf"
+      ],
+      "featured": false,
+      "collectionRole": "additional"
+    },
+    {
+      "id": "campus",
+      "folder": "02-campus-student-essay",
+      "name": "Campus",
+      "subtitle": "Student Essay",
+      "category": "Academic",
+      "level": "Beginner",
+      "style": "Traditional student essay with navy and teal headings, compact author details and clear numbered sections.",
+      "files": [
+        "main.tex",
+        "main.pdf"
+      ],
+      "featured": false,
+      "collectionRole": "additional"
+    },
+    {
+      "id": "aperture",
+      "folder": "03-aperture-research-article",
+      "name": "Aperture",
+      "subtitle": "Research Article",
+      "category": "Academic",
+      "level": "Intermediate",
+      "style": "Journal-inspired indigo and sky-blue palette, structured abstract, keywords and research sections.",
+      "files": [
+        "main.tex",
+        "main.pdf"
+      ],
+      "featured": false,
+      "collectionRole": "additional"
+    },
+    {
+      "id": "civic-review",
+      "folder": "06-civic-review-longform-essay",
+      "name": "Civic Review",
+      "subtitle": "Long-form Essay",
+      "category": "Writing",
+      "level": "Intermediate",
+      "style": "Editorial title panel in ink and rust, pull quotes and narrative-style section headings.",
+      "files": [
+        "main.tex",
+        "main.pdf"
+      ],
+      "featured": false,
+      "collectionRole": "additional"
+    },
+    {
+      "id": "pragma",
+      "folder": "07-pragma-technical-report",
+      "name": "Pragma",
+      "subtitle": "Technical / Project Report",
+      "category": "Professional",
+      "level": "Intermediate",
+      "style": "Data-forward navy and orange report with executive summary, metadata, tables, methodology and recommendations.",
+      "files": [
+        "main.tex",
+        "main.pdf"
+      ],
+      "featured": false,
+      "collectionRole": "additional"
+    },
+    {
+      "id": "marginalia",
+      "folder": "08-marginalia-reading-review",
+      "name": "Marginalia",
+      "subtitle": "Reading Notes & Review",
+      "category": "Everyday",
+      "level": "Beginner",
+      "style": "Plum and mustard reading journal with thesis panel, definitions, quotation callout and critical response.",
+      "files": [
+        "main.tex",
+        "main.pdf"
+      ],
+      "featured": false,
+      "collectionRole": "additional"
+    },
+    {
+      "id": "example-paper",
+      "folder": "09-example-paper-ship-of-theseus",
+      "name": "Example Paper",
+      "subtitle": "A Short Philosophical Paper",
+      "category": "Example",
+      "level": "Completed example",
+      "style": "A completed short sample using The Argument visual language to demonstrate a finished paper.",
+      "files": [
+        "main.tex",
+        "main.pdf"
+      ],
+      "featured": false,
+      "collectionRole": "additional"
+    }
+  ],
+  "displayGroups": [
+    {
+      "id": "featured",
+      "title": "Featured philosophy templates",
+      "description": "The two flagship layouts for substantial philosophy writing.",
+      "presetIds": [
+        "the-argument",
+        "disputatio"
+      ]
+    },
+    {
+      "id": "more-presets",
+      "title": "More templates",
+      "description": "Additional everyday, academic and professional starting points.",
+      "presetIds": [
+        "daymark",
+        "campus",
+        "aperture",
+        "civic-review",
+        "pragma",
+        "marginalia",
+        "example-paper"
+      ]
+    }
+  ]
+}

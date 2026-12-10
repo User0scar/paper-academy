@@ -1,0 +1,40 @@
+% CAMPUS — Student Essay
+% A classic student-paper layout with a restrained navy and teal palette.
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=25mm,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage{newtxtext,newtxmath}
+\usepackage{xcolor}\usepackage{titlesec}\usepackage{fancyhdr}\usepackage{enumitem}\usepackage{hyperref}\usepackage{microtype}
+\definecolor{navy}{HTML}{1E3557}\definecolor{teal}{HTML}{187C80}\definecolor{pale}{HTML}{EAF2F3}\definecolor{gray}{HTML}{687482}
+\hypersetup{colorlinks=true,linkcolor=teal,urlcolor=teal}
+\pagestyle{fancy}\fancyhf{}\lhead{\small\textcolor{gray}{COURSE / CLASS}}\rhead{\small\textcolor{gray}{STUDENT ESSAY}}\cfoot{\small\textcolor{gray}{\thepage}}
+\renewcommand{\headrulewidth}{0.4pt}
+\titleformat{\section}{\Large\bfseries\color{navy}}{\thesection.}{0.65em}{}[\vspace{2pt}{\color{teal}\titlerule}]
+\titleformat{\subsection}{\large\bfseries\color{teal}}{\thesubsection}{0.65em}{}
+\setlength{\parindent}{1.2em}\setlength{\parskip}{2pt}
+\begin{document}
+\begin{flushright}\small\color{gray} Student name \\ Course / Teacher \\ School or Institution \\ \today\end{flushright}
+\vspace{8mm}
+{\color{teal}\rule{16mm}{2.4pt}}\par\vspace{4mm}
+{\huge\bfseries\color{navy} The title of your essay}\par
+\vspace{2mm}{\large\color{gray} A clear subtitle that states the focus of the paper}\par
+\vspace{8mm}
+\noindent\colorbox{pale}{\parbox{\dimexpr\linewidth-2\fboxsep}{\textbf{Central question}\par State the question your essay will answer in one or two sentences.}}
+\vspace{4mm}
+\section{Introduction}
+Introduce the topic and explain why it matters. Give the reader enough context to understand the issue, then state your thesis clearly. A useful introduction moves from the broad subject to the specific claim you will defend.
+\section{First main point}
+Present your first reason. Explain the evidence, give an example, and show how it supports your thesis. Avoid assuming that the connection is obvious to the reader.
+\subsection{Supporting example}
+Use this subsection when a point needs more explanation, a quotation, or a specific example.
+\section{Second main point}
+Develop another part of the argument. A good paragraph usually makes one main point, supports it, and connects it back to the overall question.
+\section{Counterargument}
+Present a reasonable objection or alternative interpretation. Explain why someone might accept it before responding fairly and carefully.
+\section{Conclusion}
+Return to the question and explain what the argument has established. Do not merely repeat the introduction; show what becomes clearer after considering the evidence.
+\section*{References}
+\begin{enumerate}[leftmargin=2em,label={\arabic*.},itemsep=2pt]
+  \item Author, \textit{Title of the Work} (Publisher, Year).
+  \item Author, ``Title of Article,'' \textit{Journal Name} volume, no. issue (Year): pages.
+\end{enumerate}
+\end{document}

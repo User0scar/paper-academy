@@ -1,0 +1,63 @@
+% DISPUTATIO — Scholastic Treatise
+% Classical book-like layout with oxblood and antique-gold accents.
+\documentclass[11pt, a4paper, openany]{book}
+\usepackage[inner=30mm,outer=25mm,top=25mm,bottom=27mm,headheight=16pt]{geometry}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage{newtxtext,newtxmath}
+\usepackage{xcolor}\usepackage{titlesec}\usepackage{fancyhdr}\usepackage{enumitem}\usepackage{tcolorbox}\usepackage{hyperref}\usepackage{microtype}
+\definecolor{oxblood}{HTML}{6C2738}\definecolor{antique}{HTML}{B28A45}\definecolor{parchment}{HTML}{F7F2E8}\definecolor{gray}{HTML}{69645E}
+\hypersetup{colorlinks=true,linkcolor=oxblood,urlcolor=antique}
+\pagestyle{fancy}\fancyhf{}\fancyhead[LE,RO]{\small\color{gray}\thepage}\fancyhead[LO]{\small\color{gray}\nouppercase{\rightmark}}\fancyhead[RE]{\small\color{gray}\nouppercase{\leftmark}}\renewcommand{\headrulewidth}{0.4pt}
+\titleformat{\chapter}[display]{\normalfont\centering\color{oxblood}}{\small\scshape\color{antique} CHAPTER \thechapter}{8pt}{\Huge\bfseries}[\vspace{5pt}{\color{antique}\titlerule}]
+\titleformat{\section}{\Large\bfseries\color{oxblood}}{\thesection}{0.7em}{}[\vspace{2pt}{\color{antique}\titlerule}]
+\titleformat{\subsection}{\large\itshape\color{gray}}{\thesubsection}{0.7em}{}
+\setlength{\parindent}{1.2em}\setlength{\parskip}{2pt}
+\newtcolorbox{respondeo}{colback=parchment,colframe=antique,boxrule=0.8pt,arc=0mm,left=4mm,right=4mm,top=3mm,bottom=3mm}
+\begin{document}
+\begin{titlepage}\centering\vspace*{18mm}
+{\small\scshape\color{antique} A STUDY IN PHILOSOPHY}\par\vspace{13mm}
+{\color{antique}\rule{0.72\linewidth}{1pt}}\par\vspace{7mm}
+{\Huge\bfseries\color{oxblood} Tractatus}\par\vspace{3mm}
+{\LARGE\color{gray} On the question under examination}\par\vspace{8mm}
+{\color{antique}\rule{0.42\linewidth}{0.6pt}}\par\vspace{18mm}
+{\large Written by Author Name}\par\vspace{3mm}
+{\small Independent treatise $\cdot$ \today}\par\vfill
+{\small\scshape\color{gray} EDITION / PLACE / YEAR}\par\vspace{4mm}
+{\color{antique}\rule{0.72\linewidth}{1pt}}
+\end{titlepage}
+\frontmatter
+\chapter*{Prooemium}
+Write a short preface explaining the purpose of the treatise, the question it addresses and the order of the discussion. This section may also acknowledge sources or explain the method being used.
+\tableofcontents
+\mainmatter
+\chapter{The disputed question}
+\section{Status quaestionis}
+State the question precisely. Explain the relevant terms and why the issue requires a resolution.
+\section{Objections}
+\begin{enumerate}[label=\textbf{Objection \arabic*.},leftmargin=*,itemsep=5pt]
+\item Present the first objection in a clear and complete form.
+\item Present a second objection or a difficulty arising from the first.
+\end{enumerate}
+\section{Sed contra}
+State a consideration that points in the opposite direction. Cite the relevant authority where appropriate, then explain its relevance.
+\section{Respondeo}
+\begin{respondeo}
+\textbf{I answer that:}\par
+Develop the principal resolution here. Define the key distinction, establish the principle and apply it to the disputed question. Keep the reasoning in a sequence that the reader can follow.
+\end{respondeo}
+\section{Replies to the objections}
+\begin{enumerate}[label=\textbf{Reply \arabic*.},leftmargin=*,itemsep=5pt]
+\item Answer the first objection directly, identifying any mistaken assumption or ambiguity.
+\item Answer the second objection and show how it is compatible with the resolution.
+\end{enumerate}
+\chapter{Further determinations}
+\section{First article}
+Use this chapter for a further distinction, consequence or application of the original resolution.
+\section{Second article}
+Develop another part of the discussion. A long treatise may add chapters and articles as required.
+\backmatter
+\chapter*{Bibliography}
+\begin{enumerate}[leftmargin=2em,label={\arabic*.}]
+\item Author, \textit{Title of Work} (Place: Publisher, Year).
+\item Author, \textit{Commentary or Study} (Place: Publisher, Year).
+\end{enumerate}
+\end{document}

@@ -1,0 +1,32 @@
+{
+  "name": "scripta-local-latex-studio",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit -p tsconfig.app.json && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.app.json"
+  },
+  "dependencies": {
+    "@monaco-editor/react": "4.6.0",
+    "@siglum/engine": "0.2.2",
+    "idb": "8.0.3",
+    "jszip": "3.10.1",
+    "lucide-react": "0.468.0",
+    "monaco-editor": "0.52.2",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.13.4",
+    "@types/react": "18.3.18",
+    "@types/react-dom": "18.3.5",
+    "typescript": "5.7.3",
+    "vite": "6.1.0"
+  },
+  "engines": {
+    "node": ">=20.19.0"
+  }
+}

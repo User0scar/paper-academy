@@ -1,0 +1,58 @@
+% DAYMARK — Everyday Notes
+% A light, friendly document for notes, plans, reflections and drafts.
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=24mm,headheight=24pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage{tcolorbox}
+\usepackage{hyperref}
+\usepackage{microtype}
+\definecolor{forest}{HTML}{284B3C}
+\definecolor{sage}{HTML}{E8F0E9}
+\definecolor{clay}{HTML}{B66A4A}
+\definecolor{muted}{HTML}{66736B}
+\hypersetup{colorlinks=true,linkcolor=forest,urlcolor=clay}
+\pagestyle{fancy}\fancyhf{}
+\lhead{\textcolor{muted}{\small DAYMARK / NOTES}}\rhead{\textcolor{muted}{\small \today}}\cfoot{\textcolor{muted}{\thepage}}
+\renewcommand{\headrulewidth}{0.4pt}\renewcommand{\headrule}{\hbox to\headwidth{\color{sage}\leaders\hrule height \headrulewidth\hfill}}
+\titleformat{\section}{\Large\bfseries\color{forest}}{}{0pt}{}[\vspace{2pt}{\color{sage}\titlerule}]
+\titleformat{\subsection}{\large\bfseries\color{clay}}{}{0pt}{}
+\setlist[itemize]{leftmargin=1.5em,itemsep=3pt,topsep=4pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{7pt}
+\newtcolorbox{highlight}{colback=sage,colframe=sage,boxrule=0pt,arc=2mm,left=3mm,right=3mm,top=2mm,bottom=2mm}
+\begin{document}
+{\Large\bfseries\color{forest} A page for thinking.}\hfill{\small\color{muted} PERSONAL NOTES}
+\vspace{3pt}
+\noindent{\color{clay}\rule{\linewidth}{1.4pt}}
+\par\vspace*{18pt}
+{\Huge\bfseries Today's notes}\par
+{\large\color{muted} A simple place to collect ideas, tasks and unfinished thoughts.}
+\vspace{12pt}
+\begin{highlight}
+\textbf{Main thought}\par
+Replace this with the one idea you most want to remember.
+\end{highlight}
+\section*{Things to remember}
+\begin{itemize}
+  \item First reminder or task.
+  \item Another thing to follow up.
+  \item A small detail that should not get lost.
+\end{itemize}
+\section*{Working notes}
+Write freely here. This template is intentionally uncomplicated: use paragraphs, lists, links, or headings as your notes grow.
+\subsection*{An idea worth keeping}
+Add a short explanation, a question, or a quote you want to return to later.
+\section*{Next steps}
+\begin{enumerate}[leftmargin=1.7em,itemsep=3pt]
+  \item Decide what needs attention first.
+  \item Turn the idea into a practical next action.
+  \item Review these notes when you come back.
+\end{enumerate}
+\vfill
+{\small\color{muted} Tip: duplicate this file for a fresh page, or keep adding dated sections to build a notebook.}
+\end{document}

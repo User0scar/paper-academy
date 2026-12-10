@@ -1,0 +1,48 @@
+% APERTURE — Research Article
+% Journal-inspired layout with a structured abstract and a compact metadata panel.
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=23mm,headheight=16pt]{geometry}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage{newtxtext,newtxmath}
+\usepackage{xcolor}\usepackage{titlesec}\usepackage{fancyhdr}\usepackage{tcolorbox}\usepackage{booktabs}\usepackage{tabularx}\usepackage{enumitem}\usepackage{hyperref}\usepackage{microtype}
+\definecolor{indigo}{HTML}{303B78}\definecolor{sky}{HTML}{DCE8F7}\definecolor{ice}{HTML}{F3F6FB}\definecolor{slate}{HTML}{596579}\definecolor{gold}{HTML}{C08A35}
+\hypersetup{colorlinks=true,linkcolor=indigo,urlcolor=indigo}
+\pagestyle{fancy}\fancyhf{}\lhead{\small\color{slate} RESEARCH NOTE}\rhead{\small\color{slate} AUTHOR / YEAR}\cfoot{\small\color{slate}\thepage}\renewcommand{\headrulewidth}{0.4pt}
+\titleformat{\section}{\large\bfseries\color{indigo}}{\thesection}{0.7em}{}[\vspace{2pt}{\color{sky}\titlerule}]
+\titleformat{\subsection}{\normalsize\bfseries\color{slate}}{\thesubsection}{0.7em}{}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\newtcolorbox{abstractbox}{colback=ice,colframe=sky,boxrule=0.6pt,arc=1mm,left=4mm,right=4mm,top=3mm,bottom=3mm}
+\begin{document}
+{\small\bfseries\color{gold} RESEARCH ARTICLE \hfill WORKING PAPER / 01}\par
+\vspace{4pt}{\color{indigo}\rule{\linewidth}{1.5pt}}\vspace{8pt}
+{\LARGE\bfseries\color{indigo} A research title with a precise claim}\par
+\vspace{3pt}{\large\color{slate} A subtitle that clarifies the scope, method or case study}\par
+\vspace{8pt}
+\begin{tabularx}{\linewidth}{@{}Xr@{}}\textbf{Author Name} & Department / Institution \\ \textcolor{slate}{email@example.com} & \textcolor{slate}{December 2026}\end{tabularx}
+\vspace{8pt}
+\begin{abstractbox}
+\textbf{Abstract}\par
+In approximately 150--250 words, summarise the research question, approach, central findings and contribution. The abstract should make sense on its own and should not introduce evidence that is absent from the paper.\par\vspace{3pt}
+\textbf{Keywords:} keyword one; keyword two; keyword three; keyword four.
+\end{abstractbox}
+\section{Introduction}
+Set out the problem, explain its importance and identify the gap or question the paper addresses. End with a concise statement of the paper's contribution and structure.
+\section{Background and literature}
+Situate the work in the relevant discussion. Define the terms that matter and distinguish the present paper's approach from nearby positions.
+\section{Method or approach}
+Explain how the analysis is conducted. For a theoretical paper, describe the conceptual distinctions and argumentative method. For an empirical paper, describe the data and procedure.
+\section{Analysis and findings}
+Present the main results in a logical order. Use tables or figures where they clarify the point rather than merely decorating the page.
+\begin{center}
+\begin{tabular}{lrr}\toprule\textbf{Category} & \textbf{Measure A} & \textbf{Measure B}\\\midrule
+Example group 1 & 12 & 18\\Example group 2 & 16 & 21\\Example group 3 & 14 & 19\\\bottomrule\end{tabular}\\[-1pt]{\small\color{slate}Table 1. Replace example values with your own data.}
+\end{center}
+\section{Discussion}
+Interpret the findings, explain limitations and consider what further work might be useful. Separate what the analysis demonstrates from what it merely suggests.
+\section{Conclusion}
+Answer the research question directly and summarise the paper's contribution in a few focused paragraphs.
+\section*{References}
+\begin{enumerate}[leftmargin=2em,label={\arabic*.},itemsep=2pt]
+\item Author. \textit{Book Title}. Publisher, Year.
+\item Author. ``Article Title.'' \textit{Journal} volume, no. issue (Year): pages.
+\end{enumerate}
+\end{document}

@@ -1,0 +1,45 @@
+% MARGINALIA — Reading Notes & Book Review
+% A distinctive review sheet with plum, mustard and generous margin-friendly spacing.
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=25mm,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage{newtxtext,newtxmath}
+\usepackage{xcolor}\usepackage{titlesec}\usepackage{fancyhdr}\usepackage{tcolorbox}\usepackage{enumitem}\usepackage{hyperref}\usepackage{microtype}
+\definecolor{plum}{HTML}{56365E}\definecolor{mustard}{HTML}{C49A35}\definecolor{lilac}{HTML}{F2EDF4}\definecolor{gray}{HTML}{716B75}\definecolor{brown}{HTML}{765B42}
+\hypersetup{colorlinks=true,linkcolor=plum,urlcolor=mustard}
+\pagestyle{fancy}\fancyhf{}\lhead{\small\color{gray} READING JOURNAL}\rhead{\small\color{gray} REVIEW / NOTES}\cfoot{\small\color{gray}\thepage}\renewcommand{\headrulewidth}{0.4pt}
+\titleformat{\section}{\Large\bfseries\color{plum}}{}{0pt}{}[\vspace{2pt}{\color{mustard}\titlerule}]
+\titleformat{\subsection}{\large\bfseries\color{brown}}{}{0pt}{}
+\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}
+\newtcolorbox{thesisbox}{colback=lilac,colframe=lilac,boxrule=0pt,arc=2mm,left=4mm,right=4mm,top=3mm,bottom=3mm}
+\newtcolorbox{quoteBox}{colback=white,colframe=mustard,boxrule=0pt,boxrule=0.8pt,arc=0mm,left=4mm,right=3mm,top=2mm,bottom=2mm}
+\begin{document}
+{\small\bfseries\color{mustard} MARGINALIA / A READING RECORD}\par\vspace{4pt}
+{\Huge\bfseries\color{plum} Notes on a book or text}\par
+{\large\color{gray} A review, close reading and record of ideas}\par\vspace{9pt}
+\begin{tabular}{@{}ll@{}}\textbf{Work:} & Title of the book or text\\\textbf{Author:} & Author name\\\textbf{Edition:} & Publisher / year\\\textbf{Read:} & Date or reading period\\\textbf{Reviewer:} & Your name\end{tabular}
+\vspace{8pt}
+\begin{thesisbox}\textbf{The central thesis}\par
+In two or three sentences, state what the work is arguing and what you think is most important about it.
+\end{thesisbox}
+\section{The work in brief}
+Summarise the subject, scope and structure. Focus on the ideas needed to understand your later assessment rather than retelling every chapter.
+\section{Key concepts}
+\begin{description}[leftmargin=2.8cm,style=nextline,itemsep=3pt]
+\item[Concept one] Define the first important term in your own words.
+\item[Concept two] Explain a second term and how it relates to the first.
+\item[Concept three] Record a distinction or idea worth revisiting.
+\end{description}
+\section{Passage to revisit}
+\begin{quoteBox}\itshape ``Insert a short quotation from the work here.''\par\vspace{2pt}\hfill\upshape\small\color{gray} Page / section reference\end{quoteBox}
+Explain why this passage matters. Does it state the main thesis, reveal an assumption, or raise a question?
+\section{Critical response}
+Discuss what is persuasive, what needs further support and what you would challenge. Separate the author's actual claim from your interpretation of it.
+\section{Questions for further thought}
+\begin{enumerate}[leftmargin=2em,itemsep=3pt]
+\item What follows if the central claim is true?
+\item Which assumption deserves closer examination?
+\item Which other author or work would be useful to compare?
+\end{enumerate}
+\section{Overall assessment}
+Finish with a balanced judgement of the work's contribution and the reader for whom it may be most useful.
+\end{document}
