@@ -1,10 +1,10 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
-import '@fontsource-variable/inter';
+import '@fontsource-variable/instrument-sans';
 import '@fontsource-variable/jetbrains-mono';
-import '@fontsource/instrument-serif';
-import '@fontsource/instrument-serif/400-italic.css';
+import '@fontsource-variable/newsreader';
+import '@fontsource-variable/newsreader/wght-italic.css';
 import './styles.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

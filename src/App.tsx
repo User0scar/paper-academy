@@ -5,7 +5,7 @@ import {
   AlignLeft, Archive, ArrowDownToLine, ArrowLeft, ArrowRight, BookOpen, Braces, Check, ChevronDown,
   ChevronRight, ChevronUp, CircleAlert, CircleCheck, Clock3, Code2, Command, Copy, Download, Ellipsis, ExternalLink,
   Eye, File, FileArchive, FileCode2, FileImage, FilePlus2, FileText, Folder, FolderOpen, FolderPlus,
-  GraduationCap, HelpCircle, Palette, PenLine, Home, Info, Laptop, List, LoaderCircle, Menu, Moon, MoreHorizontal, PanelLeft,
+  GraduationCap, HelpCircle, AlertTriangle, Compass, Send, Palette, Paintbrush, PenLine, Home, Info, Laptop, List, LoaderCircle, Menu, Moon, MoreHorizontal, PanelLeft,
   PanelRight, Plus, Printer, RefreshCw, Search, Settings, ShieldCheck, Sparkles, Sun, Upload, X,
 } from 'lucide-react';
 import type { CompileState, EditorPreferences, Preset, PresetCatalog, Project, ProjectFile } from './types';
@@ -14,8 +14,10 @@ import { deleteProject, listProjects, readPreferences, savePreferences, saveProj
 import { loadPresetCatalog, loadPresetProject, presetPdfUrl, presetThumbnail, mimeFromPath } from './templates';
 import { compileProject, prewarmCompiler } from './compiler';
 import { downloadBlob, exportProjectZip, fileAsText, findMainFile, importTexFile, importZip, readDirectory, writeProjectToDirectory } from './files';
-import { BLANK_TEX, STYLES, applyStyle, canUseVisualEditor, currentStyle, hash } from './latex';
+import { BLANK_TEX, STYLES, applyStyle, canUseVisualEditor, currentStyle, getAccent, hash, setAccent } from './latex';
 import { PdfViewer } from './PdfViewer';
+import { Tour, type TourStep } from './Tour';
+import { isDiscordWebhook, sendToDiscord } from './discord';
 import EditorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker';
 import { VisualEditor } from './VisualEditor';
 import { Documentation } from './Documentation';
@@ -25,18 +27,15 @@ loader.config({ monaco });
 (self as unknown as { MonacoEnvironment: unknown }).MonacoEnvironment = { getWorker: () => new EditorWorker() };
 
 function defineThemes(m: typeof monaco) {
-  const base = { inherit: true, rules: [] as monaco.editor.ITokenThemeRule[] };
-  m.editor.defineTheme('scripta-dark', { ...base, base: 'vs-dark', rules: [
-    { token: 'comment', foreground: '6272a4', fontStyle: 'italic' }, { token: 'keyword', foreground: 'bd93f9', fontStyle: 'italic' },
-    { token: 'keyword.control', foreground: 'ff79c6', fontStyle: 'italic' }, { token: 'type', foreground: '8be9fd' },
-    { token: 'variable', foreground: '50fa7b' }, { token: 'string', foreground: 'f1fa8c' }, { token: 'number', foreground: 'ffb86c' },
-    { token: 'operator', foreground: 'ff79c6' }, { token: 'delimiter.bracket', foreground: 'f8f8f2' } ],
-    colors: { 'editor.background': '#0f141b', 'editor.lineHighlightBackground': '#44475a55', 'editorLineNumber.foreground': '#5b6a82', 'editorLineNumber.activeForeground': '#c9d3e3', 'editor.selectionBackground': '#44475a', 'editorCursor.foreground': '#50fa7b', 'editorIndentGuide.background1': '#2e3948', 'scrollbarSlider.background': '#44475a66' } });
-  m.editor.defineTheme('scripta-light', { ...base, base: 'vs', rules: [
-    { token: 'comment', foreground: '7a8794', fontStyle: 'italic' }, { token: 'keyword', foreground: '6f42c1', fontStyle: 'italic' },
-    { token: 'keyword.control', foreground: 'c2185b', fontStyle: 'italic' }, { token: 'type', foreground: '0b7285' },
-    { token: 'variable', foreground: '098842' }, { token: 'string', foreground: 'b45309' }, { token: 'number', foreground: 'd9480f' } ],
-    colors: { 'editor.lineHighlightBackground': '#eef2f6', 'editorLineNumber.foreground': '#9aa7b6' } });
+  const root = document.documentElement, cs = getComputedStyle(root);
+  const v = (name: string) => cs.getPropertyValue(name).trim();
+  const h = (name: string) => v(name).replace('#', '');
+  m.editor.defineTheme('scripta', { base: root.dataset.theme === 'light' ? 'vs' : 'vs-dark', inherit: true, rules: [
+    { token: 'comment', foreground: h('--syn-comment'), fontStyle: 'italic' }, { token: 'keyword', foreground: h('--syn-command'), fontStyle: 'italic' },
+    { token: 'keyword.control', foreground: h('--syn-env'), fontStyle: 'italic' }, { token: 'type', foreground: h('--syn-name') },
+    { token: 'variable', foreground: h('--syn-math') }, { token: 'string', foreground: h('--syn-opt') }, { token: 'number', foreground: h('--syn-num') },
+    { token: 'operator', foreground: h('--syn-env') }, { token: 'delimiter.bracket', foreground: h('--syn-text') }],
+  colors: { 'editor.background': v('--paper'), 'editor.foreground': v('--syn-text'), 'editor.lineHighlightBackground': `${v('--editor-line')}66`, 'editorLineNumber.foreground': v('--subtle'), 'editorLineNumber.activeForeground': v('--ink-muted'), 'editor.selectionBackground': v('--editor-line'), 'editorCursor.foreground': v('--syn-math'), 'editorIndentGuide.background1': v('--line'), 'scrollbarSlider.background': `${v('--line-strong')}99` } });
 }
 
 type PermissionAwareDirectoryHandle = FileSystemDirectoryHandle & {
@@ -46,7 +45,7 @@ type PermissionAwareDirectoryHandle = FileSystemDirectoryHandle & {
 
 type View = 'home' | 'workspace' | 'docs';
 type Mode = 'source' | 'visual';
-type Modal = 'style' | 'preview' | 'settings' | 'project' | 'leave' | 'new-document' | null;
+type Modal = 'name' | 'style' | 'color' | 'preview' | 'settings' | 'project' | 'leave' | 'new-document' | null;
 
 const iconForPath = (path: string) => {
   const ext = path.split('.').pop()?.toLowerCase();
@@ -122,6 +121,14 @@ function App() {
   const canVisual = canUseVisualEditor(mainSource);
   const lastBuildKey = useRef('');
   const mobileRef = useRef(false);
+  const lastDiscord = useRef(0);
+  const wantTour = useRef(false);
+  const tourSnap = useRef<{ mode: Mode; sidebar: boolean; preview: boolean; panel: 'files' | 'editor' | 'preview' } | null>(null);
+  const [tourAsk, setTourAsk] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
+  const work = useRef({ id: '', total: 0, work: 0, last: Date.now() });
+  const [remind, setRemind] = useState<'off' | 'in' | 'out'>('off');
+  const [remindHold, setRemindHold] = useState(false);
   const hasDiskSave = Boolean(project?.lastDiskSaveAt && project.lastDiskSaveAt >= project.updatedAt);
   const mainPdfName = project?.mainFile.split('/').pop()?.replace(/\.tex$/i, '.pdf') || 'main.pdf';
   const previewFile = project?.files.find(file => file.path.toLowerCase() === `output/${mainPdfName.toLowerCase()}`)
@@ -164,8 +171,10 @@ function App() {
     document.documentElement.dataset.theme = preferences.theme === 'system'
       ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
       : preferences.theme;
-    document.documentElement.style.setProperty('--accent', preferences.accent);
-    document.documentElement.style.setProperty('--accent-soft', `${preferences.accent}18`);
+    document.documentElement.dataset.palette = preferences.palette;
+    if (preferences.accent) document.documentElement.style.setProperty('--accent', preferences.accent);
+    else document.documentElement.style.removeProperty('--accent');
+    requestAnimationFrame(() => { defineThemes(monaco); monaco.editor.setTheme('scripta'); });
     if (preferencesReady) savePreferences(preferences).catch(() => undefined);
   }, [preferences, preferencesReady]);
 
@@ -184,10 +193,15 @@ function App() {
 
   useEffect(() => {
     if (view !== 'home') return undefined;
-    const io = new IntersectionObserver(items => items.forEach(i => { if (i.isIntersecting) { i.target.classList.add('in'); io.unobserve(i.target); } }), { threshold: .12 });
-    const t = window.setTimeout(() => document.querySelectorAll('.reveal').forEach(el => io.observe(el)), 60);
-    return () => { window.clearTimeout(t); io.disconnect(); };
-  }, [view, homeTab, templateCategory]);
+    const root = document.documentElement;
+    const io = new IntersectionObserver(items => items.forEach(i => { if (i.isIntersecting) { i.target.classList.add('in'); io.unobserve(i.target); } }), { threshold: .08 });
+    const watch = () => document.querySelectorAll('.reveal:not(.in)').forEach(el => io.observe(el));
+    watch(); root.classList.add('reveal-ready');
+    const mo = new MutationObserver(watch);
+    mo.observe(document.body, { childList: true, subtree: true });
+    const failsafe = window.setTimeout(() => document.querySelectorAll('.reveal').forEach(el => el.classList.add('in')), 2500);
+    return () => { window.clearTimeout(failsafe); io.disconnect(); mo.disconnect(); root.classList.remove('reveal-ready'); };
+  }, [view]);
 
   useEffect(() => {
     const vv = window.visualViewport;
@@ -259,9 +273,9 @@ function App() {
 
   const openNewDocumentDialog = useCallback(() => setModal('new-document'), []);
 
-  const createBlankProject = useCallback(async () => {
+  const doCreateBlank = useCallback(async (name: string) => {
     const next: Project = {
-      id: crypto.randomUUID(), name: 'Untitled document', mainFile: 'main.tex',
+      id: crypto.randomUUID(), name, mainFile: 'main.tex',
       files: [{ path: 'main.tex', text: BLANK_TEX, mime: 'text/x-tex' }], createdAt: Date.now(), updatedAt: Date.now(),
     };
     await saveProject(next);
@@ -269,22 +283,36 @@ function App() {
     notify('New document created');
   }, [notify, openProject]);
 
-  const useTemplate = useCallback(async (preset: Preset) => {
+  const doUseTemplate = useCallback(async (preset: Preset, name: string) => {
     try {
-      const next = await loadPresetProject(preset);
+      const next = { ...(await loadPresetProject(preset)), name };
       await saveProject(next);
       setModal(null);
       openProject(next, 'source');
-      notify(`${preset.name} added to your local projects`);
+      notify(`${preset.name} added to your projects`);
     } catch (error) { notify(error instanceof Error ? error.message : 'Template could not be opened'); }
   }, [notify, openProject]);
+
+
+  type Pending = { preset?: Preset } | null;
+  const [pendingNew, setPendingNew] = useState<Pending>(null);
+  const [newName, setNewName] = useState('');
+  const createBlankProject = useCallback(() => { setPendingNew({}); setNewName('Untitled document'); setModal('name'); }, []);
+  const useTemplate = useCallback(async (preset: Preset) => { setPendingNew({ preset }); setNewName(preset.name); setModal('name'); }, []);
+  const confirmName = () => {
+    const name = newName.trim().slice(0, 80) || (pendingNew?.preset?.name ?? 'Untitled document');
+    const pending = pendingNew;
+    setModal(null); setPendingNew(null);
+    try { if (localStorage.getItem('scripta.tourAsked') !== '1') wantTour.current = true; } catch { /* storage blocked */ }
+    if (pending?.preset) void doUseTemplate(pending.preset, name); else void doCreateBlank(name);
+  };
 
   const doImport = useCallback(async (file: File, type: 'zip' | 'tex') => {
     try {
       const next = type === 'zip' ? await importZip(file) : await importTexFile(file);
       await saveProject(next);
       openProject(next, 'source');
-      notify('Project imported into local storage');
+      notify('Project imported');
     } catch (error) { notify(error instanceof Error ? error.message : 'The selected file could not be imported'); }
   }, [notify, openProject]);
 
@@ -345,7 +373,7 @@ function App() {
       const saved = { ...project, directoryHandle: handle, lastDiskSaveAt: now, updatedAt: now };
       setProject(saved);
       await saveProject(saved);
-      notify('Project files saved to disk');
+      notify('Saved to your folder');
       return true;
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return false;
@@ -359,6 +387,7 @@ function App() {
     try {
       const blob = await exportProjectZip(project);
       downloadBlob(blob, `${project.name.replace(/[^\w.-]+/g, '-') || 'scripta-project'}.zip`);
+      work.current.work = 0; work.current.last = Date.now();
       notify('Project ZIP exported');
     } catch (error) {
       notify(error instanceof Error ? error.message : 'Project export failed');
@@ -371,8 +400,146 @@ function App() {
     if (!main?.text) { notify('The main source file is missing.'); return; }
     const filename = project.mainFile.split('/').pop() || 'main.tex';
     downloadBlob(new Blob([main.text], { type: 'text/x-tex;charset=utf-8' }), filename);
+    work.current.work = 0; work.current.last = Date.now();
     notify('LaTeX source exported');
   }, [notify, project]);
+
+  const WARN_KEY = 'scripta.hideLocalWarning';
+  const [warnOpen, setWarnOpen] = useState(false);
+  const [warnLeft, setWarnLeft] = useState(10);
+  const [warnNever, setWarnNever] = useState(false);
+
+  useEffect(() => {
+    if (view !== 'workspace' || !project?.id) return;
+    let hidden = false;
+    try { hidden = localStorage.getItem(WARN_KEY) === '1'; } catch { /* storage blocked */ }
+    if (!hidden) { setWarnLeft(10); setWarnNever(false); setWarnOpen(true); }
+  }, [view, project?.id]);
+
+  useEffect(() => {
+    if (!warnOpen || warnLeft <= 0) return undefined;
+    const t = window.setTimeout(() => setWarnLeft(left => left - 1), 1000);
+    return () => window.clearTimeout(t);
+  }, [warnOpen, warnLeft]);
+
+  useEffect(() => {
+    if (!warnOpen) return undefined;
+    const block = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); } };
+    window.addEventListener('keydown', block, true);
+    return () => window.removeEventListener('keydown', block, true);
+  }, [warnOpen]);
+
+
+  const textSize = (p: Project) => p.files.reduce((n, f) => n + (f.text?.length || 0), 0);
+  useEffect(() => {
+    if (project?.id) work.current = { id: project.id, total: textSize(project), work: 0, last: Date.now() };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [project?.id, project?.lastDiskSaveAt]);
+
+  useEffect(() => {
+    if (!project || view !== 'workspace' || work.current.id !== project.id) return;
+    const w = work.current, total = textSize(project);
+    if (total !== w.total) w.work += Math.max(Math.abs(total - w.total), 15);
+    w.total = total;
+    if (w.work >= 1200 && Date.now() - w.last >= 10 * 60 * 1000 && !warnOpen && remind === 'off') { setRemind('in'); w.work = 0; w.last = Date.now(); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [project?.updatedAt, project?.sourceUpdatedAt]);
+
+  useEffect(() => {
+    if (remind !== 'in' || remindHold) return undefined;
+    const t = window.setTimeout(() => setRemind('out'), 10000);
+    return () => window.clearTimeout(t);
+  }, [remind, remindHold]);
+  useEffect(() => {
+    if (remind !== 'out') return undefined;
+    const t = window.setTimeout(() => setRemind('off'), 380);
+    return () => window.clearTimeout(t);
+  }, [remind]);
+
+
+  useEffect(() => {
+    const file = (mode === 'visual' && project ? project.mainFile : activeFile?.path)?.split('/').pop();
+    const busy = compileState === 'loading' || compileState === 'compiling';
+    document.title = view === 'workspace' && project ? `${busy ? 'Building… ' : ''}${file ? `${file} · ` : ''}${project.name} · Scripta`
+      : view === 'docs' ? 'Documentation · Scripta' : 'Scripta: LaTeX made simple';
+  }, [view, project?.name, project?.mainFile, activeFile?.path, mode, compileState]);
+
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      const cs = getComputedStyle(document.documentElement);
+      const accent = cs.getPropertyValue('--accent').trim() || '#4f6ef7', ink = cs.getPropertyValue('--on-accent').trim() || '#ffffff';
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="${accent}"/><path d="M9 11h14M9 16h14M9 21h8" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+      const link = document.querySelector<HTMLLinkElement>('link[rel=icon]') ?? document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'icon' }));
+      link.type = 'image/svg+xml'; link.href = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+      document.querySelector('meta[name=theme-color]')?.setAttribute('content', cs.getPropertyValue('--bar').trim());
+    });
+    return () => cancelAnimationFrame(id);
+  }, [preferences.accent, preferences.palette, preferences.theme]);
+
+  const sendLatestToDiscord = async () => {
+    if (!project || !compiledPdf) { notify('Compile first, then send.'); return; }
+    notify('Sending to Discord…');
+    const mainText = project.files.find(f => f.path === project.mainFile)?.text;
+    const r = await sendToDiscord(preferences.discordWebhook, { project: project.name, pdf: compiledPdf, tex: mainText, texName: project.mainFile.split('/').pop() });
+    notify(r.ok ? 'Backup sent to Discord' : r.message);
+  };
+
+
+  const tourSteps = useMemo<TourStep[]>(() => {
+    const s: TourStep[] = [{ id: 'hi', title: 'Welcome to Scripta', body: 'This short tour shows the main parts of the editor. Use Next and Back at your own pace.' }];
+    if (isMobile) {
+      s.push({ id: 'nav', target: '.mobile-workspace-nav', title: 'Three views', body: 'Write is for typing, Preview shows your PDF, and LaTeX shows the code behind it.' });
+      if (canVisual) s.push(
+        { id: 'fmt', target: '.visual-toolbar', enter: () => { setMobilePanel('editor'); setMode('visual'); }, title: 'Format your text', body: 'Use these buttons for headings, bold, lists and equations.' },
+        { id: 'style', target: '.style-button', title: 'Style', body: 'Change the look of the whole paper. Your words stay the same.' },
+        { id: 'colour', target: '.color-button', title: 'Colour', body: 'Pick the colour used for headings and links in your PDF.' });
+      s.push(
+        { id: 'build', target: '.compile-button', title: 'Build your PDF', body: 'Tap Compile to turn your writing into a PDF.' },
+        { id: 'prev', target: '.preview-panel', enter: () => setMobilePanel('preview'), title: 'Your PDF', body: 'Your pages show up here. Use the zoom buttons to read closer.' },
+        { id: 'code', target: '.monaco-wrap', enter: () => { setMode('source'); setMobilePanel('editor'); }, title: 'The LaTeX code', body: 'This is the code behind your paper. You can edit it directly.' },
+        { id: 'save', target: '.save-button', title: 'Save', body: 'Save writes real files to a folder on your device. Your work is also autosaved in this browser.' });
+    } else {
+      s.push({ id: 'modes', target: '.view-toggle', title: 'Visual or LaTeX', body: 'Visual lets you write like in a normal document. LaTeX shows the code. You can switch any time and your text stays the same.' });
+      if (canVisual) s.push(
+        { id: 'fmt', target: '.visual-toolbar', enter: () => setMode('visual'), title: 'Format your text', body: 'Use these buttons for headings, bold, italic, lists, quotes and equations.' },
+        { id: 'style', target: '.style-button', title: 'Style', body: 'Change the look of the whole paper in one click. Your words stay the same.' },
+        { id: 'colour', target: '.color-button', title: 'Colour', body: 'Pick the colour used for headings and links in your PDF.' });
+      s.push(
+        { id: 'code', target: '.monaco-wrap', enter: () => setMode('source'), title: 'The LaTeX code', body: 'This is the code behind your paper. Commands start with a backslash, and the colours help you read them.' },
+        { id: 'files', target: '.file-sidebar', enter: () => setShowSidebar(true), title: 'Your files', body: 'Every file in the project is listed here. Add new ones, or import images and bibliographies.' },
+        { id: 'build', target: '.compile-button', title: 'Build your PDF', body: 'Press Compile, or Ctrl and Enter, to turn your writing into a PDF.' },
+        { id: 'prev', target: '.preview-panel', enter: () => setShowPreview(true), title: 'Your PDF', body: 'Your finished pages show up here. Use the buttons at the top to zoom or download.' },
+        { id: 'save', target: '.save-button', title: 'Save and export', body: 'Save writes real files to a folder on your device. You can also download your .tex file or a ZIP.' },
+        { id: 'docs', target: '[title="Documentation"]', title: 'Documentation', body: 'Look up LaTeX commands and insert examples into your document.' });
+    }
+    s.push({ id: 'settings', target: '[title="Settings"]', title: 'Settings', body: 'Change the colours, text size and build options. You can also set up Discord backups here.' },
+      { id: 'end', title: 'You are all set', body: 'Download your .tex file now and then, because your work is stored in this browser only. Have fun writing.' });
+    return s;
+  }, [isMobile, canVisual]);
+
+  const beginTour = () => {
+    try { localStorage.setItem('scripta.tourAsked', '1'); } catch { /* storage blocked */ }
+    setTourAsk(false);
+    tourSnap.current = { mode, sidebar: showSidebar, preview: showPreview, panel: mobilePanel };
+    setTourOpen(true);
+  };
+  const closeTour = () => {
+    setTourOpen(false);
+    const snap = tourSnap.current;
+    if (snap) { setMode(snap.mode); setShowSidebar(snap.sidebar); setShowPreview(snap.preview); setMobilePanel(snap.panel); }
+  };
+  const declineTour = () => { try { localStorage.setItem('scripta.tourAsked', '1'); } catch { /* storage blocked */ } setTourAsk(false); };
+
+  useEffect(() => {
+    if (view !== 'workspace' || !project?.id || !wantTour.current) return undefined;
+    const t = window.setTimeout(() => { if (wantTour.current) { wantTour.current = false; setTourAsk(true); } }, 900);
+    return () => window.clearTimeout(t);
+  }, [view, project?.id]);
+
+  const closeWarning = () => {
+    if (warnNever) { try { localStorage.setItem(WARN_KEY, '1'); } catch { /* storage blocked */ } }
+    setWarnOpen(false);
+  };
 
   const compile = useCallback(async (projectToBuild = project, force = false) => {
     if (!projectToBuild) return;
@@ -403,6 +570,11 @@ function App() {
           return { ...current, files, updatedAt: Date.now() };
         });
         lastBuildKey.current = buildKey;
+        if (preferences.discordAuto && isDiscordWebhook(preferences.discordWebhook) && Date.now() - lastDiscord.current > 20000) {
+          lastDiscord.current = Date.now();
+          const mainText = projectToBuild.files.find(f => f.path === projectToBuild.mainFile)?.text;
+          void sendToDiscord(preferences.discordWebhook, { project: projectToBuild.name, pdf: blob, tex: mainText, texName: projectToBuild.mainFile.split('/').pop() }).then(r => notify(r.ok ? 'Backup sent to Discord' : r.message));
+        }
         setCompileState('success');
         setCompileMessage('Compiled successfully');
         setCompileLog(result.log || 'No warnings or errors were reported.');
@@ -420,7 +592,7 @@ function App() {
       setShowBuildPanel(true);
       setCompileLog(error instanceof Error ? error.message : 'The local LaTeX compiler could not be started.');
     }
-  }, [project, preferences.engine]);
+  }, [project, preferences.engine, preferences.discordAuto, preferences.discordWebhook, notify]);
 
   useEffect(() => {
     if (!preferences.autoCompile || !project || view !== 'workspace' || !compileSignature) return;
@@ -439,6 +611,9 @@ function App() {
     }
     setMode(next);
   };
+
+  const accentNow = getAccent(mainSource);
+  const chooseColor = (hex: string) => { if (project) updateFileContent(project.mainFile, setAccent(mainSource, hex)); };
 
   const chooseStyle = (id: string) => {
     if (!project) return;
@@ -527,7 +702,7 @@ function App() {
     if (!window.confirm(`Delete the local recovery copy of “${project.name}”? Files in a linked folder will not be deleted.`)) return;
     await deleteProject(project.id);
     setProject(null); setView('home'); setModal(null); refreshProjects();
-    notify('Local project record removed');
+    notify('Project removed');
   };
 
   const insertSnippet = (code: string) => {
@@ -606,7 +781,7 @@ function App() {
     window.addEventListener('pointerup', up);
   };
 
-  const templateCategories = ['All', 'Everyday', 'Academic', 'Philosophy', 'Professional', 'Writing', 'Example'];
+  const templateCategories = ['All', ...Array.from(new Set((catalog?.presets ?? []).map(p => p.category)))];
   const filteredPresets = useMemo(() => (catalog?.presets || []).filter(preset => {
     const q = templateSearch.toLowerCase().trim();
     return (templateCategory === 'All' || preset.category === templateCategory)
@@ -623,7 +798,7 @@ function App() {
         <span className="brand-mark"><span /></span><span className="brand-word">scripta</span><span className="brand-dot">.</span>
       </button>
       <div className="topbar-center">
-        {view === 'docs' ? <><span className="crumb-muted">Library</span><ChevronRight size={14} /><span className="crumb-current">Documentation</span></> : <span className="crumb-current">Document studio</span>}
+        {view === 'docs' ? <><span className="crumb-muted">Library</span><ChevronRight size={14} /><span className="crumb-current">Documentation</span></> : null}
       </div>
       <div className="topbar-actions">
         <button className="theme-toggle-button" onClick={toggleTheme} title={`Switch to ${isDarkTheme ? 'light' : 'dark'} mode`} aria-label={`Switch to ${isDarkTheme ? 'light' : 'dark'} mode`}>{isDarkTheme ? <Sun size={16} /> : <Moon size={16} />}<span>{isDarkTheme ? 'Light mode' : 'Dark mode'}</span></button>
@@ -635,14 +810,14 @@ function App() {
     {view === 'home' && <main className="home-view">
       <section className="home-hero">
         <div className="hero-copy">
-          <div className="eyebrow hero-eyebrow"><span className="eyebrow-line" /> THE LOCAL DOCUMENT STUDIO</div>
-          <h1>Good ideas deserve<br /><em>beautiful pages.</em></h1>
-          <p>Write naturally. Shape every detail. Compile real LaTeX — right here on your device.</p>
+          <div className="eyebrow hero-eyebrow"><span className="eyebrow-line" /> LATEX EDITOR</div>
+          <h1>Write papers<br /><em>that look good.</em></h1>
+          <p>Write in plain LaTeX or in a simple visual editor. Your PDF builds right in the browser.</p>
           <div className="hero-actions">
             <button className="primary-button" onClick={openNewDocumentDialog}><Plus size={17} /> New document</button>
             <button className="secondary-button" onClick={() => void openFolder()}><FolderOpen size={17} /> Open project folder</button>
           </div>
-          <div className="hero-assurance"><ShieldCheck size={15} /> Your files stay on your device <span>·</span> No account required</div>
+          <div className="hero-assurance"><ShieldCheck size={15} /> Your files stay on your device <span>·</span> No account needed</div>
         </div>
         <div className="hero-art" aria-label="A layered preview of a typeset document">
           <div className="art-back art-page"><div className="art-rule" /><div className="art-line wide" /><div className="art-line" /><div className="art-line short" /><div className="art-section" /><div className="art-line wide" /><div className="art-line" /><div className="art-line" /><div className="art-quote" /></div>
@@ -654,7 +829,7 @@ function App() {
 
       <section className="home-content" id="template-gallery">
         <div className="section-heading-row reveal">
-          <div><div className="eyebrow">A PLACE FOR EVERY KIND OF WORK</div><h2>Start with a good foundation.</h2><p>Choose a design, or bring a project you already have.</p></div>
+          <div><div className="eyebrow">TEMPLATES</div><h2>Pick a starting point.</h2><p>Choose a template or open your own project.</p></div>
           <div className="home-tabs"><button className={homeTab === 'templates' ? 'active' : ''} onClick={() => setHomeTab('templates')}>Templates</button><button className={homeTab === 'recent' ? 'active' : ''} onClick={() => { setHomeTab('recent'); void refreshProjects(); }}>Recent projects</button></div>
         </div>
 
@@ -670,16 +845,16 @@ function App() {
           {filteredPresets.some(preset => !preset.featured) && <div className="more-templates-section reveal"><div className="minor-section-title"><span>MORE WAYS TO WRITE</span><span>{filteredPresets.filter(preset => !preset.featured).length} PRESETS</span></div><div className="template-grid">{filteredPresets.filter(preset => !preset.featured).map(preset => <TemplateCard key={preset.id} preset={preset} compact onPreview={() => { setPreviewPreset(preset); setModal('preview'); }} onUse={() => void useTemplate(preset)} />)}</div></div>}
           {!filteredPresets.length && <div className="empty-state">No templates match those filters.</div>}
         </> : <div className="recent-project-grid">
-          {projects.length ? projects.slice(0, 8).map(item => <button className="recent-project" key={item.id} onClick={async () => { const latest = (await listProjects()).find(entry => entry.id === item.id); if (latest) openProject(latest); }}><span className="recent-file-icon"><FileText size={19} /></span><span className="recent-project-info"><b>{item.name}</b><small>{item.mainFile} · {new Date(item.updatedAt).toLocaleDateString()}</small></span><ChevronRight size={16} /></button>) : <div className="empty-state">Your local projects will appear here. Start with a template or open an existing folder.</div>}
+          {projects.length ? projects.slice(0, 8).map(item => <button className="recent-project" key={item.id} onClick={async () => { const latest = (await listProjects()).find(entry => entry.id === item.id); if (latest) openProject(latest); }}><span className="recent-file-icon"><FileText size={19} /></span><span className="recent-project-info"><b>{item.name}</b><small>{item.mainFile} · {new Date(item.updatedAt).toLocaleDateString()}</small></span><ChevronRight size={16} /></button>) : <div className="empty-state">Your projects will show up here.</div>}
         </div>}
 
         <div className="home-bottom-row reveal">
-          <button className="import-card" onClick={() => importInput.current?.click()}><span className="import-icon"><Archive size={20} /></span><span><b>Import a LaTeX project</b><small>Bring a ZIP from Overleaf or another editor.</small></span><ArrowRight size={17} /></button>
-          <button className="import-card" onClick={() => texInput.current?.click()}><span className="import-icon"><FileCode2 size={20} /></span><span><b>Open a .tex file</b><small>Start from a single LaTeX source file.</small></span><ArrowRight size={17} /></button>
-          <button className="import-card" onClick={() => setView('docs')}><span className="import-icon"><GraduationCap size={20} /></span><span><b>Learn as you write</b><small>Browse the built-in LaTeX reference.</small></span><ArrowRight size={17} /></button>
+          <button className="import-card" onClick={() => importInput.current?.click()}><span className="import-icon"><Archive size={20} /></span><span><b>Import a LaTeX project</b><small>Import a ZIP from Overleaf or another editor.</small></span><ArrowRight size={17} /></button>
+          <button className="import-card" onClick={() => texInput.current?.click()}><span className="import-icon"><FileCode2 size={20} /></span><span><b>Open a .tex file</b><small>Open a single .tex file.</small></span><ArrowRight size={17} /></button>
+          <button className="import-card" onClick={() => setView('docs')}><span className="import-icon"><GraduationCap size={20} /></span><span><b>Learn as you write</b><small>Look up LaTeX commands.</small></span><ArrowRight size={17} /></button>
         </div>
       </section>
-      <footer className="home-footer reveal"><span>© 2026 Scripta Studio</span><span><ShieldCheck size={14} /> Local-first by design</span><span>Real LaTeX · PDF output · Open formats</span></footer>
+      <footer className="home-footer reveal"><span>© 2026 Scripta</span><span><ShieldCheck size={14} /> Everything stays on your device</span><span>Real LaTeX. Real PDFs.</span></footer>
     </main>}
 
     {view === 'docs' && <main className="docs-page"><Documentation onInsert={project ? insertSnippet : undefined} onClose={() => setView(project ? 'workspace' : 'home')} /></main>}
@@ -700,13 +875,15 @@ function App() {
           <button className="toolbar-icon-action" onClick={() => setShowPreview(value => !value)} title="Toggle PDF preview"><PanelRight size={16} /></button>
         </div>
         <div className="workspace-toolbar-actions">
-          <div className={`save-status ${recoveryState === 'error' ? 'status-error' : ''}`} title={hasDiskSave ? 'Saved to your project folder' : 'Stored in browser recovery; not yet written to a project folder'}>
+          <div className={`save-status ${recoveryState === 'error' ? 'status-error' : ''}`} title={hasDiskSave ? 'Saved to your project folder' : 'Saved in this browser only. Use Save to write it to a folder.'}>
             {recoveryState === 'saving' ? <LoaderCircle className="spin" size={14} /> : hasDiskSave ? <Check size={14} /> : <Clock3 size={14} />}
             <span>{recoveryState === 'saving' ? 'Recovering…' : recoveryState === 'error' ? 'Recovery failed' : hasDiskSave ? 'Saved to disk' : 'Recovery saved'}</span>
           </div>
-          <button className="export-button source-export-button" onClick={exportMainSource} title="Download the main .tex source"><FileCode2 size={14} /><span>Source</span></button>
-          <button className="export-button zip-export-button" onClick={() => void exportProject()} title="Download the complete project as a ZIP"><Archive size={14} /><span>ZIP</span></button>
+          <button className="export-button source-export-button" onClick={exportMainSource} title="Download the .tex file"><FileCode2 size={14} /><span>Source</span></button>
+          <button className="export-button zip-export-button" onClick={() => void exportProject()} title="Download the whole project as a ZIP"><Archive size={14} /><span>ZIP</span></button>
+          {accentNow && <button className="export-button color-button" title="Change the colour of the PDF" onClick={() => setModal('color')}><Paintbrush size={15} /><span>Colour</span><i className="color-dot" style={{ background: `#${accentNow}` }} /></button>}
           {canVisual && <button className="export-button style-button" title="Change document style" onClick={() => setModal('style')}><Palette size={15} /><span>Style</span></button>}
+          <button className="toolbar-icon-action tour-help" title="Take the tour" onClick={beginTour}><HelpCircle size={16} /></button>
           <button className="toolbar-icon-action" title="Settings" onClick={() => setShowSettings(true)}><Settings size={16} /></button><button className="toolbar-icon-action" title="Toggle theme" onClick={toggleTheme}>{isDarkTheme ? <Sun size={16} /> : <Moon size={16} />}</button>
           <button className="save-button" onClick={() => void saveToFolder()}><Download size={15} /><span>Save</span></button>
           <button className={`compile-button ${compileState === 'compiling' || compileState === 'loading' ? 'busy' : ''}`} disabled={compileState === 'compiling' || compileState === 'loading'} onClick={() => void compile(project, true)}><span className="compile-play">{compileState === 'compiling' || compileState === 'loading' ? <LoaderCircle className="spin" size={14} /> : <span className="play-triangle" />}</span><span>Compile</span><kbd>Ctrl ↵</kbd></button>
@@ -753,15 +930,15 @@ function App() {
           <div className="editor-context-bar">
             <div className="editor-path"><span>project</span><ChevronRight size={12} /><b>{activePath}</b></div>
             <div className="editor-context-actions">
-              {mode === 'source' ? <><span className="language-chip">LaTeX</span><button onClick={() => setSearchOpen(value => !value)} title="Find in file"><Search size={14} /></button></> : <span className="visual-chip"><Sparkles size={13} /> WORD-LIKE EDITING</span>}
+              {mode === 'source' ? <><span className="language-chip">LaTeX</span><button onClick={() => setSearchOpen(value => !value)} title="Find in file"><Search size={14} /></button></> : <span className="visual-chip"><Sparkles size={13} /> VISUAL MODE</span>}
             </div>
           </div>
           {mode === 'source' ? <div className={`monaco-wrap ${fileSwitching ? 'file-switching' : ''}`}>
             {activeFile && isTextFile(activeFile) ? <Editor
               height="100%" language={activePath.endsWith('.tex') ? 'latex' : activePath.endsWith('.bib') ? 'plaintext' : activePath.endsWith('.json') ? 'json' : 'plaintext'}
-              theme={isDarkTheme ? 'scripta-dark' : 'scripta-light'} beforeMount={defineThemes} value={source} onMount={onEditorMount}
+              theme="scripta" beforeMount={defineThemes} value={source} onMount={onEditorMount}
               onChange={value => updateFileContent(activePath, value || '')}
-              options={{ automaticLayout: true, minimap: { enabled: false }, fontSize: preferences.fontSize, fontFamily: '"JetBrains Mono Variable", "JetBrains Mono", Consolas, monospace', fontLigatures: false, lineNumbers: 'on', roundedSelection: true, scrollBeyondLastLine: false, wordWrap: 'on', tabSize: 2, renderLineHighlight: 'line', cursorBlinking: 'smooth', cursorSmoothCaretAnimation: 'on', smoothScrolling: true, padding: { top: 16, bottom: 24 }, suggestOnTriggerCharacters: true, quickSuggestions: true, bracketPairColorization: { enabled: true }, folding: true, matchBrackets: 'always', glyphMargin: true, overviewRulerBorder: false }} /> : <div className="file-preview-placeholder"><File size={28} /><b>{activeFile?.path.split('/').pop() || 'No file selected'}</b><span>This file is stored in the project. Text editing is available for source and text files.</span>{activeFile?.binary && <button className="secondary-button compact" onClick={() => downloadBlob(new Blob([activeFile.binary!], { type: activeFile.mime || 'application/octet-stream' }), activeFile.path.split('/').pop() || 'file')}>Download file</button>}</div>}
+              options={{ automaticLayout: true, lineNumbersMinChars: 3, lineDecorationsWidth: 10, minimap: { enabled: false }, fontSize: preferences.fontSize, fontFamily: '"JetBrains Mono Variable", "JetBrains Mono", Consolas, monospace', fontLigatures: false, lineNumbers: 'on', roundedSelection: true, scrollBeyondLastLine: false, wordWrap: 'on', tabSize: 2, renderLineHighlight: 'line', cursorBlinking: 'smooth', cursorSmoothCaretAnimation: 'on', smoothScrolling: true, padding: { top: 16, bottom: 24 }, suggestOnTriggerCharacters: true, quickSuggestions: true, bracketPairColorization: { enabled: true }, folding: false, matchBrackets: 'always', glyphMargin: false, overviewRulerBorder: false }} /> : <div className="file-preview-placeholder"><File size={28} /><b>{activeFile?.path.split('/').pop() || 'No file selected'}</b><span>This file is part of the project. You can only edit text files here.</span>{activeFile?.binary && <button className="secondary-button compact" onClick={() => downloadBlob(new Blob([activeFile.binary!], { type: activeFile.mime || 'application/octet-stream' }), activeFile.path.split('/').pop() || 'file')}>Download file</button>}</div>}
             {searchOpen && <div className="editor-search"><Search size={14} /><input autoFocus value={searchTerm} placeholder="Find in current file" onChange={event => setSearchTerm(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && searchTerm) editorRef.current?.getAction('actions.find')?.run(); if (event.key === 'Escape') setSearchOpen(false); }} /><button onClick={() => { editorRef.current?.getAction('actions.find')?.run(); setSearchOpen(false); }}><ArrowRight size={14} /></button><button onClick={() => setSearchOpen(false)}><X size={14} /></button></div>}
           </div> : <>
             <VisualEditor source={mainSource} onChange={changeVisualTex} />
@@ -769,15 +946,15 @@ function App() {
           <div className="editor-statusbar"><span><span className="status-green-dot" /> {mode === 'visual' ? 'Visual mode' : 'LaTeX'} </span><span>{activeFile?.text?.split('\n').length || 0} lines</span><span>UTF-8</span><span>LF</span><span className="statusbar-spacer" /><span>{hasDiskSave ? 'Folder saved' : 'Browser recovery only'}</span></div>
           {showBuildPanel && <div className={`build-panel ${compileState}`}>
             <div className="build-panel-heading"><div><span className={`build-status-icon ${compileState}`}>{compileState === 'success' ? <CircleCheck size={15} /> : compileState === 'error' ? <CircleAlert size={15} /> : compileState === 'loading' || compileState === 'compiling' ? <LoaderCircle className="spin" size={15} /> : <Code2 size={15} />}</span><b>Build output</b><span className="build-status-label">{compileMessage}</span></div><div><span className="build-duration">{compileDuration ? `${(compileDuration / 1000).toFixed(1)}s` : ''}</span><button onClick={() => setShowBuildPanel(false)} aria-label="Close build output"><X size={15} /></button></div></div>
-            <pre>{compileLog || (compileState === 'loading' || compileState === 'compiling' ? 'The browser-based compiler is preparing the local TeX runtime. The first run may download engine and package files.' : 'Compile to see diagnostics and the TeX log.')}</pre>
+            <pre>{compileLog || (compileState === 'loading' || compileState === 'compiling' ? 'Getting the compiler ready. The first build can take a little longer.' : 'Compile to see errors and the log.')}</pre>
           </div>}
         </section>
 
         {showPreview && !isMobile && <div className="resize-handle" onPointerDown={event => beginDrag(event, 'right')} />}
         {showPreview && <aside className="preview-panel panel">
-          <div className="preview-header"><div><span className="preview-header-dot" /><b>PDF PREVIEW</b><span className={`preview-state ${compileState}`}>{compileState === 'success' ? 'UP TO DATE' : compileState === 'error' ? 'BUILD ERROR' : compileState === 'loading' || compileState === 'compiling' ? 'COMPILING' : 'LAST BUILD'}</span></div><div className="preview-actions"><button title="Zoom out" onClick={() => setZoom(value => Math.max(50, value - 10))}><span>−</span></button><span>{zoom}%</span><button title="Zoom in" onClick={() => setZoom(value => Math.min(180, value + 10))}><span>+</span></button><button title="Open PDF in new tab" disabled={!currentPdf} onClick={() => currentPdf && window.open(currentPdf, '_blank', 'noopener')}><ExternalLink size={14} /></button><button title="Download PDF" disabled={!compiledPdf && !previewFile?.binary} onClick={() => compiledPdf ? downloadBlob(compiledPdf, `${project.name}.pdf`) : previewFile?.binary && downloadBlob(new Blob([previewFile.binary], { type: 'application/pdf' }), previewFile.path)}><Download size={14} /></button></div></div>
+          <div className="preview-header"><div><span className="preview-header-dot" /><b>PDF PREVIEW</b><span className={`preview-state ${compileState}`}>{compileState === 'success' ? 'UP TO DATE' : compileState === 'error' ? 'BUILD ERROR' : compileState === 'loading' || compileState === 'compiling' ? 'COMPILING' : currentPdf ? 'LAST BUILD' : 'NOT BUILT YET'}</span></div><div className="preview-actions">{isDiscordWebhook(preferences.discordWebhook) && <button title="Send this PDF and .tex to Discord" aria-label="Send to Discord" disabled={!compiledPdf} onClick={() => void sendLatestToDiscord()}><Send size={15} /></button>}<button title="Zoom out" onClick={() => setZoom(value => Math.max(50, value - 10))}><span>−</span></button><span>{zoom}%</span><button title="Zoom in" onClick={() => setZoom(value => Math.min(180, value + 10))}><span>+</span></button><button title="Open PDF in new tab" disabled={!currentPdf} onClick={() => currentPdf && window.open(currentPdf, '_blank', 'noopener')}><ExternalLink size={14} /></button><button title="Download PDF" disabled={!compiledPdf && !previewFile?.binary} onClick={() => compiledPdf ? downloadBlob(compiledPdf, `${project.name}.pdf`) : previewFile?.binary && downloadBlob(new Blob([previewFile.binary], { type: 'application/pdf' }), previewFile.path)}><Download size={14} /></button></div></div>
           <div className="pdf-stage">
-            {currentPdf ? <PdfViewer url={currentPdf} zoom={zoom} /> : <div className="pdf-empty"><div className="pdf-empty-icon"><FileText size={28} /></div><h3>Your pages will appear here.</h3><p>Compile the current source to create a PDF preview. The editor remains available while the local engine works.</p><button className="primary-button compact" onClick={() => void compile()}><span className="play-triangle" /> Compile document</button><span className="pdf-empty-meta">PDFLaTeX / XeLaTeX · Local WebAssembly</span></div>}
+            {currentPdf ? <PdfViewer url={currentPdf} zoom={zoom} /> : <div className="pdf-empty"><div className="pdf-empty-icon"><FileText size={28} /></div><h3>Your PDF will show up here.</h3><p>Press Compile to build your PDF. You can keep writing while it builds.</p><button className="primary-button compact" onClick={() => void compile()}><span className="play-triangle" /> Compile document</button><span className="pdf-empty-meta">Builds in your browser</span></div>}
           </div>
           <div className="preview-footer"><span><FileText size={13} /> {compiledPdf ? 'Fresh compilation' : previewFile ? 'Supplied template preview' : 'No PDF generated yet'}</span><span>{compileState === 'success' ? '✓' : 'A4'}</span></div>
         </aside>}
@@ -791,6 +968,44 @@ function App() {
 
     {showDocs && <div className="overlay docs-overlay" onMouseDown={event => { if (event.target === event.currentTarget) setShowDocs(false); }}><div className="docs-modal"><Documentation embedded onInsert={insertSnippet} onClose={() => setShowDocs(false)} /></div></div>}
 
+    {remind !== 'off' && <div className={`backup-toast ${remind === 'out' ? 'leaving' : ''}`} role="status" onMouseEnter={() => setRemindHold(true)} onMouseLeave={() => setRemindHold(false)}>
+      <span className="backup-icon"><Download size={16} /></span>
+      <div><b>Back up your work</b><p>You have written a lot since your last download. Save a copy in case your browser data gets cleared.</p>
+        <div className="backup-actions"><button className="primary-button compact" onClick={() => { exportMainSource(); setRemind('out'); }}>Download .tex</button><button className="text-button" onClick={() => setRemind('out')}>Later</button></div></div>
+      <i className="backup-bar" key={remindHold ? 'hold' : 'run'} style={{ animationPlayState: remindHold ? 'paused' : 'running' }} />
+    </div>}
+
+    {tourAsk && !warnOpen && !tourOpen && view === 'workspace' && <div className="overlay"><div className="simple-modal tour-ask">
+      <span className="tour-ask-icon"><Compass size={24} /></span>
+      <h2>Want a quick tour?</h2>
+      <p>It takes about a minute. You move at your own pace with Next and Back, and you can skip any time. You can start it again later from Settings.</p>
+      <div className="warn-actions"><button className="primary-button" onClick={beginTour}>Show me around</button><button className="secondary-button" onClick={declineTour}>Not now</button></div>
+    </div></div>}
+    {tourOpen && <Tour steps={tourSteps} onClose={closeTour} />}
+
+    {warnOpen && <div className="warn-overlay" role="alertdialog" aria-modal="true" aria-labelledby="warn-title"><div className="warn-modal">
+      <span className="warn-icon"><AlertTriangle size={26} /></span>
+      <h2 id="warn-title">Your files live in this browser</h2>
+      <p>Scripta saves your work on this device only. If you clear your cookies or site data, or delete or reset your browser, your documents are gone for good.</p>
+      <p>To keep them safe, download your <b>.tex</b> file or a ZIP of the project every now and then. You can open it again later.</p>
+      <div className="warn-actions"><button className="secondary-button" onClick={exportMainSource}><Download size={16} /> Download .tex</button><button className="secondary-button" onClick={() => void exportProject()}><Download size={16} /> Download ZIP</button></div>
+      <div className="warn-progress" aria-hidden="true"><i /></div>
+      <label className={`warn-check ${warnLeft > 0 ? 'off' : ''}`}><input type="checkbox" disabled={warnLeft > 0} checked={warnNever} onChange={e => setWarnNever(e.target.checked)} /> Don't show this again</label>
+      <button className="primary-button warn-continue" disabled={warnLeft > 0} onClick={closeWarning}>{warnLeft > 0 ? `Please read this (${warnLeft})` : 'I understand'}</button>
+    </div></div>}
+
+    {modal === 'name' && <div className="overlay" onMouseDown={event => { if (event.target === event.currentTarget) { setModal(null); setPendingNew(null); } }}><div className="simple-modal name-modal">
+      <div className="modal-titlebar"><div><div className="eyebrow">NEW DOCUMENT</div><h2>Name your document</h2><p>You can change it later in project settings.</p></div><button className="icon-button" onClick={() => { setModal(null); setPendingNew(null); }} aria-label="Close"><X size={18} /></button></div>
+      <label className="field-label">Name<input autoFocus value={newName} maxLength={80} onFocus={event => event.target.select()} onChange={event => setNewName(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') confirmName(); }} /></label>
+      <div className="modal-footer"><span />{<div><button className="secondary-button compact" onClick={() => { setModal(null); setPendingNew(null); }}>Cancel</button><button className="primary-button compact" onClick={confirmName}>Create</button></div>}</div>
+    </div></div>}
+
+    {modal === 'color' && project && accentNow && <div className="overlay" onMouseDown={event => { if (event.target === event.currentTarget) setModal(null); }}><div className="simple-modal color-modal">
+      <div className="modal-titlebar"><div><div className="eyebrow">PDF COLOUR</div><h2>Pick a colour</h2><p>Changes the headings and links. Compile to see it.</p></div><button className="icon-button" onClick={() => setModal(null)} aria-label="Close"><X size={18} /></button></div>
+      <div className="swatches">{['1F6F54', '2B4C7E', '1F3A5F', '7C2D3A', '8A5A12', '5B3F8C', '0F766E', '3F3F46'].map(c => <button key={c} className={`swatch ${accentNow === c.toLowerCase() ? 'active' : ''}`} style={{ background: `#${c}` }} aria-label={`#${c}`} onClick={() => chooseColor(c)}>{accentNow === c.toLowerCase() && <Check size={16} />}</button>)}</div>
+      <label className="field-label">Custom colour<input type="color" value={`#${accentNow}`} onChange={event => chooseColor(event.target.value)} /></label>
+    </div></div>}
+
     {modal === 'style' && project && <div className="overlay" onMouseDown={event => { if (event.target === event.currentTarget) setModal(null); }}><div className="simple-modal style-modal">
       <div className="modal-titlebar"><div><div className="eyebrow">DOCUMENT STYLE</div><h2>Pick a look</h2><p>Your words stay the same. Only the design changes.</p></div><button className="icon-button" onClick={() => setModal(null)} aria-label="Close"><X size={18} /></button></div>
       <div className="style-grid">{STYLES.map(st => <button key={st.id} className={`style-card ${currentStyle(mainSource) === st.id ? 'active' : ''}`} onClick={() => chooseStyle(st.id)}>
@@ -799,12 +1014,12 @@ function App() {
     </div></div>}
 
     {modal === 'new-document' && <div className="overlay" onMouseDown={event => { if (event.target === event.currentTarget) setModal(null); }}><div className="simple-modal new-document-modal">
-      <div className="modal-titlebar"><div><div className="eyebrow">NEW DOCUMENT</div><h2>How would you like to begin?</h2><p>Start with a clean page or use a professionally designed LaTeX preset.</p></div><button className="icon-button" onClick={() => setModal(null)} aria-label="Close"><X size={18} /></button></div>
+      <div className="modal-titlebar"><div><div className="eyebrow">NEW DOCUMENT</div><h2>New document</h2><p>Start from a blank page or pick a template.</p></div><button className="icon-button" onClick={() => setModal(null)} aria-label="Close"><X size={18} /></button></div>
       <div className="new-document-choices">
-        <button className="new-document-choice" onClick={() => { setModal(null); void createBlankProject(); }}><span className="new-document-choice-icon"><FilePlus2 size={21} /></span><b>Blank document</b><small>Start from a simple editable document with no preset styling.</small><span className="new-document-choice-action">Start blank <ArrowRight size={14} /></span></button>
-        <button className="new-document-choice" onClick={() => { setModal(null); setHomeTab('templates'); setTemplateCategory('All'); window.requestAnimationFrame(() => document.getElementById('template-gallery')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); }}><span className="new-document-choice-icon"><BookOpen size={21} /></span><b>Use a preset</b><small>Browse The Argument, Disputatio and the rest of the template collection.</small><span className="new-document-choice-action">Browse presets <ArrowRight size={14} /></span></button>
+        <button className="new-document-choice" onClick={() => { setModal(null); void createBlankProject(); }}><span className="new-document-choice-icon"><FilePlus2 size={21} /></span><b>Blank document</b><small>A blank page with a simple style.</small><span className="new-document-choice-action">Start blank <ArrowRight size={14} /></span></button>
+        <button className="new-document-choice" onClick={() => { setModal(null); setHomeTab('templates'); setTemplateCategory('All'); window.requestAnimationFrame(() => document.getElementById('template-gallery')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); }}><span className="new-document-choice-icon"><BookOpen size={21} /></span><b>Use a preset</b><small>Browse ready made documents.</small><span className="new-document-choice-action">Browse presets <ArrowRight size={14} /></span></button>
       </div>
-      <div className="new-document-footer"><span>Every preset remains fully editable as standard .tex source.</span><button className="text-button" onClick={() => setModal(null)}>Cancel</button></div>
+      <div className="new-document-footer"><span>Every template is plain LaTeX you can edit.</span><button className="text-button" onClick={() => setModal(null)}>Cancel</button></div>
     </div></div>}
 
     {modal === 'preview' && previewPreset && <div className="overlay" onMouseDown={event => { if (event.target === event.currentTarget) setModal(null); }}><div className="template-preview-modal">
@@ -813,11 +1028,11 @@ function App() {
       <div className="modal-footer"><span><Info size={14} /> Previewing does not create a project.</span><div><button className="secondary-button compact" onClick={() => setModal(null)}>Close preview</button><button className="primary-button compact" onClick={() => void useTemplate(previewPreset)}>Use this template <ArrowRight size={15} /></button></div></div>
     </div></div>}
 
-    {modal === 'settings' || showSettings ? <SettingsModal preferences={preferences} onChange={setPreferences} onClose={() => { setModal(null); setShowSettings(false); }} /> : null}
+    {modal === 'settings' || showSettings ? <SettingsModal preferences={preferences} onChange={setPreferences} onTour={() => { setModal(null); setShowSettings(false); if (view === 'workspace' && project) beginTour(); else notify('Open a document to take the tour.'); }} onClose={() => { setModal(null); setShowSettings(false); }} /> : null}
 
     {modal === 'project' && project && <div className="overlay"><div className="simple-modal"><div className="modal-titlebar"><div><div className="eyebrow">PROJECT SETTINGS</div><h2>Project details</h2></div><button className="icon-button" onClick={() => setModal(null)}><X size={18} /></button></div><label className="field-label">Project name<input value={projectRename} onChange={event => setProjectRename(event.target.value)} /></label><label className="field-label">Main document<select value={mainFileChoice} onChange={event => setMainFileChoice(event.target.value)}>{project.files.filter(file => file.path.endsWith('.tex')).map(file => <option key={file.path} value={file.path}>{file.path}</option>)}</select></label><div className="project-settings-meta"><span>Files in project <b>{project.files.length}</b></span><span>Recovery copy <b>Local browser storage</b></span></div><div className="modal-footer"><button className="danger-text-button" onClick={() => void deleteCurrentProject()}>Delete local project</button><div><button className="secondary-button compact" onClick={() => setModal(null)}>Cancel</button><button className="primary-button compact" onClick={() => void saveProjectDetails()}>Save details</button></div></div></div></div>}
 
-    {modal === 'leave' && project && <div className="overlay"><div className="simple-modal leave-modal"><div className="leave-icon"><ShieldCheck size={23} /></div><div className="eyebrow">PROJECT NOT SAVED TO A FOLDER</div><h2>Keep your work close.</h2><p>“{project.name}” has a browser recovery copy, but its latest changes have not been written to a project folder. Save to a folder before leaving, or continue with the local recovery copy.</p><div className="leave-options"><button className="primary-button" onClick={() => void confirmClose('save')}><Download size={16} /> Save to folder & close</button><button className="secondary-button" onClick={() => void confirmClose('discard')}>Close, keep recovery copy</button><button className="text-button" onClick={() => setModal(null)}>Stay in document</button></div></div></div>}
+    {modal === 'leave' && project && <div className="overlay"><div className="simple-modal leave-modal"><div className="leave-icon"><ShieldCheck size={23} /></div><div className="eyebrow">NOT SAVED TO A FOLDER</div><h2>Save your work.</h2><p>“{project.name}” has a browser recovery copy, but its latest changes have not been written to a project folder. Save to a folder before leaving, or continue with the local recovery copy.</p><div className="leave-options"><button className="primary-button" onClick={() => void confirmClose('save')}><Download size={16} /> Save to folder & close</button><button className="secondary-button" onClick={() => void confirmClose('discard')}>Close, keep recovery copy</button><button className="text-button" onClick={() => setModal(null)}>Stay in document</button></div></div></div>}
 
     <input ref={importInput} type="file" accept=".zip,application/zip" hidden onChange={event => { const file = event.target.files?.[0]; if (file) void doImport(file, 'zip'); event.currentTarget.value = ''; }} />
     <input ref={texInput} type="file" accept=".tex,text/plain" hidden onChange={event => { const file = event.target.files?.[0]; if (file) void doImport(file, 'tex'); event.currentTarget.value = ''; }} />
@@ -834,18 +1049,19 @@ function TemplateCard({ preset, compact = false, onPreview, onUse }: { preset: P
   </article>;
 }
 
-function SettingsModal({ preferences, onChange, onClose }: { preferences: EditorPreferences; onChange: (prefs: EditorPreferences) => void; onClose: () => void }) {
+function SettingsModal({ preferences, onChange, onClose, onTour }: { preferences: EditorPreferences; onChange: (prefs: EditorPreferences) => void; onClose: () => void; onTour?: () => void }) {
   const [section, setSection] = useState('Appearance');
   const update = <K extends keyof EditorPreferences>(key: K, value: EditorPreferences[K]) => onChange({ ...preferences, [key]: value });
   return <div className="overlay" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}><div className="settings-modal">
     <div className="modal-titlebar"><div><div className="eyebrow">PREFERENCES</div><h2>Settings</h2></div><button className="icon-button" onClick={onClose}><X size={18} /></button></div>
-    <div className="settings-body"><nav className="settings-nav">{['Appearance', 'Editor', 'Compilation', 'Saving & recovery', 'Privacy'].map(item => <button className={section === item ? 'active' : ''} key={item} onClick={() => setSection(item)}>{item}</button>)}</nav>
+    <div className="settings-body"><nav className="settings-nav">{['Appearance', 'Editor', 'Compilation', 'Saving & recovery', 'Discord backup', 'Privacy'].map(item => <button className={section === item ? 'active' : ''} key={item} onClick={() => setSection(item)}>{item}</button>)}</nav>
       <div className="settings-content">
-        {section === 'Appearance' && <><h3>Appearance</h3><p>Make the workspace comfortable to read and write in.</p><label className="settings-row"><span><b>Application theme</b><small>Choose a light or dark workspace.</small></span><select value={preferences.theme} onChange={event => update('theme', event.target.value as EditorPreferences['theme'])}><option value="light">Light</option><option value="dark">Dark</option><option value="system">System</option></select></label><label className="settings-row"><span><b>Accent colour</b><small>Used for active controls and key actions.</small></span><input type="color" value={preferences.accent} onChange={event => update('accent', event.target.value)} /></label></>}
-        {section === 'Editor' && <><h3>Editor</h3><p>Adjust the source editor for your preferred workflow.</p><label className="settings-row"><span><b>Editor font size</b><small>Monaco source editor size.</small></span><select value={preferences.fontSize} onChange={event => update('fontSize', Number(event.target.value))}>{[12, 13, 14, 15, 16, 17, 18].map(size => <option key={size} value={size}>{size}px</option>)}</select></label></>}
-        {section === 'Compilation' && <><h3>Compilation</h3><p>Control when the local WebAssembly compiler runs.</p><label className="settings-row"><span><b>Automatic compilation</b><small>Build after a pause in editing.</small></span><input type="checkbox" checked={preferences.autoCompile} onChange={event => update('autoCompile', event.target.checked)} /></label><label className="settings-row"><span><b>Build delay</b><small>Wait after the last edit before compiling.</small></span><select value={preferences.autoCompileDelay} onChange={event => update('autoCompileDelay', Number(event.target.value))}><option value={800}>0.8 seconds</option><option value={1400}>1.4 seconds</option><option value={2200}>2.2 seconds</option><option value={3000}>3 seconds</option></select></label><label className="settings-row"><span><b>LaTeX engine</b><small>pdfLaTeX is the recommended default. Choose XeLaTeX when you need fontspec or system fonts.</small></span><select value={preferences.engine} onChange={event => update('engine', event.target.value as EditorPreferences['engine'])}><option value="auto">Auto detect</option><option value="pdflatex">pdfLaTeX</option><option value="xelatex">XeLaTeX</option></select></label><div className="settings-note"><Info size={15} /> First compilation may download the TeX runtime and missing packages. Files are compiled in your browser. If Auto encounters a missing XeLaTeX format, Scripta retries with pdfLaTeX.</div></>}
-        {section === 'Saving & recovery' && <><h3>Saving & recovery</h3><p>Browser recovery and project-folder saving are separate.</p><div className="settings-note"><ShieldCheck size={16} /> Scripta stores recovery snapshots in IndexedDB on this device. Use Save to write ordinary files to a folder you choose, or export the whole project as a ZIP.</div><div className="settings-note muted"><Info size={15} /> Clearing browser data can remove recovery snapshots. They are not a replacement for a folder save or ZIP backup.</div></>}
-        {section === 'Privacy' && <><h3>Privacy</h3><p>Your documents are kept local by default.</p><div className="privacy-list"><span><Check size={15} /> No account or cloud database.</span><span><Check size={15} /> Source compiled locally in WebAssembly.</span><span><Check size={15} /> Local recovery stored in this browser.</span><span><Info size={15} /> The first compiler run and missing TeX packages may be downloaded from the configured runtime/package hosts. Document source is not sent to a compilation server.</span></div></>}
+        {section === 'Appearance' && <><h3>Appearance</h3><p>Theme and colours.</p><label className="settings-row"><span><b>Application theme</b><small>Light or dark.</small></span><select value={preferences.theme} onChange={event => update('theme', event.target.value as EditorPreferences['theme'])}><option value="light">Light</option><option value="dark">Dark</option><option value="system">System</option></select></label><label className="settings-row"><span><b>Colour palette</b><small>Background colours of the app.</small></span><select value={preferences.palette} onChange={event => update('palette', event.target.value as EditorPreferences['palette'])}><option value="graphite">Graphite</option><option value="midnight">Midnight</option><option value="forest">Forest</option><option value="ember">Ember</option></select></label><div className="settings-row"><span><b>Accent colour</b><small>Buttons and highlights. Auto follows the palette.</small></span><div className="accent-picks"><button className={`swatch sm ${!preferences.accent ? 'active' : ''}`} onClick={() => update('accent', '')}>Auto</button>{['4f6ef7', '3b82f6', '0e7490', '15803d', 'c2410c', 'be185d', '7c3aed', '52525b'].map(c => <button key={c} className={`swatch sm ${preferences.accent.toLowerCase() === `#${c}` ? 'active' : ''}`} style={{ background: `#${c}` }} aria-label={`#${c}`} onClick={() => update('accent', `#${c}`)} />)}<input type="color" value={preferences.accent || '#4f6ef7'} onChange={event => update('accent', event.target.value)} /></div></div>{onTour && <div className="settings-row"><span><b>App tour</b><small>A quick walk through the main features.</small></span><button className="secondary-button compact" onClick={onTour}>Take the tour</button></div>}</>}
+        {section === 'Editor' && <><h3>Editor</h3><p>Code editor options.</p><label className="settings-row"><span><b>Editor font size</b><small>Text size in the code editor.</small></span><select value={preferences.fontSize} onChange={event => update('fontSize', Number(event.target.value))}>{[12, 13, 14, 15, 16, 17, 18].map(size => <option key={size} value={size}>{size}px</option>)}</select></label></>}
+        {section === 'Compilation' && <><h3>Compilation</h3><p>Choose when your PDF builds.</p><label className="settings-row"><span><b>Automatic compilation</b><small>Build when you stop typing.</small></span><input type="checkbox" checked={preferences.autoCompile} onChange={event => update('autoCompile', event.target.checked)} /></label><label className="settings-row"><span><b>Build delay</b><small>How long to wait after you stop typing.</small></span><select value={preferences.autoCompileDelay} onChange={event => update('autoCompileDelay', Number(event.target.value))}><option value={800}>0.8 seconds</option><option value={1400}>1.4 seconds</option><option value={2200}>2.2 seconds</option><option value={3000}>3 seconds</option></select></label><label className="settings-row"><span><b>LaTeX engine</b><small>pdfLaTeX is fast and fine for most documents. Use XeLaTeX if you need fontspec or your own fonts.</small></span><select value={preferences.engine} onChange={event => update('engine', event.target.value as EditorPreferences['engine'])}><option value="auto">Auto detect</option><option value="pdflatex">pdfLaTeX</option><option value="xelatex">XeLaTeX</option></select></label><div className="settings-note"><Info size={15} /> The first build downloads the compiler and any missing packages. Your document is built in your browser.</div></>}
+        {section === 'Saving & recovery' && <><h3>Saving & recovery</h3><p>Autosave and saving to a folder are two different things.</p><div className="settings-note"><ShieldCheck size={16} /> Your work is autosaved in this browser. Use Save to write real files to a folder, or export a ZIP.</div><div className="settings-note muted"><Info size={15} /> Clearing your browser data can delete autosaves. Save to a folder or export a ZIP as a backup.</div></>}
+        {section === 'Discord backup' && <DiscordSettings preferences={preferences} onPatch={patch => onChange({ ...preferences, ...patch })} />}
+        {section === 'Privacy' && <><h3>Privacy</h3><p>Your documents stay on your device.</p><div className="privacy-list"><span><Check size={15} /> No account needed.</span><span><Check size={15} /> Your document is built in your browser.</span><span><Check size={15} /> Autosaves stay in this browser.</span><span><Info size={15} /> The compiler and TeX packages are downloaded once. Your document is never sent anywhere, unless you turn on Discord backup.</span></div></>}
       </div>
     </div>
     <div className="modal-footer"><span>Preferences are saved in this browser.</span><button className="primary-button compact" onClick={onClose}>Done</button></div>
@@ -853,3 +1069,30 @@ function SettingsModal({ preferences, onChange, onClose }: { preferences: Editor
 }
 
 export default App;
+
+function DiscordSettings({ preferences, onPatch }: { preferences: EditorPreferences; onPatch: (patch: Partial<EditorPreferences>) => void }) {
+  const [status, setStatus] = useState<{ text: string; bad: boolean } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const hook = preferences.discordWebhook;
+  const valid = isDiscordWebhook(hook);
+  const test = async () => {
+    setBusy(true); setStatus(null);
+    const r = await sendToDiscord(hook, { project: 'Scripta', note: 'Test message from Scripta. Your PDF and .tex backups will show up here.' });
+    setStatus({ text: r.ok ? 'Test message sent. Check your Discord channel.' : r.message, bad: !r.ok });
+    setBusy(false);
+  };
+  return <>
+    <h3>Discord backup</h3>
+    <p>Send each new PDF and your .tex file to a Discord channel, so you always have a copy.</p>
+    <b>Webhook link</b>
+    <input className="hook-input" type="url" inputMode="url" autoComplete="off" spellCheck={false} placeholder="https://discord.com/api/webhooks/..." value={hook} onChange={event => { setStatus(null); onPatch({ discordWebhook: event.target.value.trim() }); }} />
+    {hook && !valid && <div className="hook-msg bad">This does not look like a Discord webhook link.</div>}
+    {status && <div className={`hook-msg ${status.bad ? 'bad' : ''}`}>{status.text}</div>}
+    <div className="hook-row">
+      <button className="primary-button compact" disabled={!valid || busy} onClick={() => void test()}>{busy ? 'Sending…' : 'Send test message'}</button>
+      {hook && <button className="secondary-button compact" onClick={() => { onPatch({ discordWebhook: '' }); setStatus(null); }}>Remove</button>}
+    </div>
+    <label className="settings-row"><span><b>Send after every build</b><small>Off means you send by hand with the Discord button above the preview.</small></span><input type="checkbox" checked={preferences.discordAuto} onChange={event => onPatch({ discordAuto: event.target.checked })} /></label>
+    <div className="settings-note"><Info size={16} /> In Discord open your channel, then Edit Channel, Integrations, Webhooks, New Webhook, and copy the link. Anyone with this link can post to your channel, so keep it private. When this is on, your PDF and .tex file are uploaded to Discord.</div>
+  </>;
+}

@@ -1,0 +1,35 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage[a4paper,margin=18mm]{geometry}
+
+\definecolor{accent}{HTML}{2B4C7E}   % headings and links
+\usepackage[colorlinks=true,allcolors=accent]{hyperref}
+
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.4em}
+\titleformat{\section}{\large\bfseries\color{accent}}{}{0pt}{}[\titlerule]
+\titlespacing*{\section}{0pt}{1.2em}{0.5em}
+
+\begin{document}
+{\Huge\bfseries Your Name}\\[2pt]
+City \textbullet{} you@example.com \textbullet{} +00 000 0000
+
+\section{Experience}
+\textbf{Job title}, Company \hfill 2022 to now\\
+One line about what you did and what came of it.
+
+\textbf{Job title}, Company \hfill 2020 to 2022\\
+One line about what you did and what came of it.
+
+\section{Education}
+\textbf{Degree}, School \hfill 2016 to 2020
+
+\section{Skills}
+Skill one, skill two, skill three
+\end{document}

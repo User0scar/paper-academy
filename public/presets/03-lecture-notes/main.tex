@@ -1,0 +1,50 @@
+% >>> scripta-style:essay
+\documentclass[12pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage[a4paper,margin=25mm]{geometry}
+
+\definecolor{accent}{HTML}{2B4C7E}   % link colour
+\usepackage[colorlinks=true,allcolors=accent]{hyperref}
+
+\linespread{1.15}
+\setlength{\parskip}{0.6em}
+\setlength{\parindent}{0pt}
+% <<< scripta-style
+\usepackage{amsthm}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}[section]
+\newtheorem{theorem}{Theorem}[section]
+\title{Lecture Notes: Topic}
+\author{Your name}
+\date{\today}
+\begin{document}
+\maketitle
+
+\section{Main ideas}
+Write the big picture first. What is this lecture about, and why does it matter?
+
+\section{Definitions}
+\begin{definition}
+A \emph{term} is a word you need to know. Write its meaning here.
+\end{definition}
+
+\section{Results}
+\begin{theorem}
+State the result clearly. For example, $a^2 + b^2 = c^2$ for a right triangle.
+\end{theorem}
+
+\begin{proof}
+Write the proof, one step at a time.
+\end{proof}
+
+\section{Questions}
+\begin{itemize}
+\item Something I did not understand
+\item Something to ask next time
+\end{itemize}
+\end{document}

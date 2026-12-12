@@ -1,52 +1,63 @@
 // Visual mode: a lossless block model. Anything we cannot edit visually is kept as a
 // "raw" chip/block and written back verbatim; the preamble is never touched.
-const COMMON = String.raw`\usepackage[T1]{fontenc}
+const BASE = String.raw`\usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{lmodern}
-\usepackage{amsmath,amssymb}
-\usepackage{enumitem}
 \usepackage{microtype}
-\usepackage{xcolor}
-\usepackage{fancyhdr}
-\usepackage{titlesec}
-\usepackage{pifont}`;
-const HYPER = (c: string) => String.raw`\usepackage[colorlinks=true,allcolors=${c}]{hyperref}`;
+\usepackage{amsmath}
+\usepackage{xcolor}`;
+const HYPER = String.raw`\usepackage[colorlinks=true,allcolors=accent]{hyperref}`;
 
 export const STYLES = [
-  { id: 'essay', name: 'Essay', desc: 'Classic and readable. 12pt, generous spacing, plain headings.', color: '#334155',
+  { id: 'essay', name: 'Essay', desc: 'Plain and readable. Larger text and roomy lines.', color: '#2b4c7e',
     pre: String.raw`\documentclass[12pt,a4paper]{article}
-${COMMON}
+${BASE}
 \usepackage[a4paper,margin=25mm]{geometry}
-${HYPER('blue')}
-\linespread{1.15}\setlength{\parskip}{0.6em}\setlength{\parindent}{0pt}
-\pagestyle{plain}` },
-  { id: 'philosophy', name: 'Philosophy paper', desc: 'Ornamented title, green headings, small-caps running header.', color: '#0c5a2e',
+
+\definecolor{accent}{HTML}{2B4C7E}   % link colour
+${HYPER}
+
+\linespread{1.15}
+\setlength{\parskip}{0.6em}
+\setlength{\parindent}{0pt}` },
+  { id: 'philosophy', name: 'Philosophy paper', desc: 'Green headings and a small caps header on every page.', color: '#1f6f54',
     pre: String.raw`\documentclass[11pt,a4paper]{article}
-${COMMON}
-\usepackage[a4paper,top=26mm,bottom=26mm,left=30mm,right=30mm,headheight=14pt]{geometry}
-\definecolor{accent}{HTML}{0C5A2E}\definecolor{muted}{HTML}{5C6670}
-${HYPER('accent')}
-\setlength{\parindent}{0pt}\setlength{\parskip}{0.65em}
+${BASE}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[a4paper,margin=28mm,headheight=14pt]{geometry}
+
+\definecolor{accent}{HTML}{1F6F54}   % headings and links
+${HYPER}
+
+\setlength{\parskip}{0.65em}
+\setlength{\parindent}{0pt}
 \titleformat{\section}{\Large\bfseries\color{accent}}{\thesection.}{0.6em}{}
 \titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.6em}{}
-\makeatletter
-\renewcommand{\maketitle}{\begin{center}\vspace*{4mm}{\color{accent}\Large\ding{167}}\par\vspace{4mm}{\huge\bfseries\color{accent}\@title}\par\vspace{4mm}{\large\@author}\par\vspace{1mm}{\color{muted}\@date}\par\vspace{3mm}{\color{accent}\rule{0.35\linewidth}{0.8pt}}\end{center}\vspace{4mm}}
-\pagestyle{fancy}\fancyhf{}\fancyhead[L]{\small\scshape\color{muted}\@title}\fancyhead[R]{\small\color{muted}\thepage}
-\makeatother
-\renewcommand{\headrulewidth}{0.4pt}` },
-  { id: 'report', name: 'Report', desc: 'Modern and tidy. Sans-serif headings in navy, page numbers in the footer.', color: '#1f3a5f',
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\scshape Short title}   % edit the header text here
+\fancyhead[R]{\small\thepage}` },
+  { id: 'report', name: 'Report', desc: 'Clean sans headings in navy and a page number at the bottom.', color: '#1f3a5f',
     pre: String.raw`\documentclass[11pt,a4paper]{article}
-${COMMON}
-\usepackage[a4paper,margin=24mm]{geometry}
-\definecolor{accent}{HTML}{1F3A5F}\definecolor{muted}{HTML}{5C6670}
-${HYPER('accent')}
-\setlength{\parindent}{0pt}\setlength{\parskip}{0.6em}
+${BASE}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[a4paper,margin=25mm]{geometry}
+
+\definecolor{accent}{HTML}{1F3A5F}   % headings and links
+${HYPER}
+
+\setlength{\parskip}{0.6em}
+\setlength{\parindent}{0pt}
 \titleformat{\section}{\sffamily\Large\bfseries\color{accent}}{\thesection}{0.7em}{}
 \titleformat{\subsection}{\sffamily\large\bfseries\color{accent}}{\thesubsection}{0.7em}{}
-\makeatletter
-\renewcommand{\maketitle}{{\sffamily\raggedright{\Huge\bfseries\color{accent}\@title}\par\vspace{2mm}{\large\color{muted}\@author\quad\@date}\par\vspace{2mm}\noindent{\color{accent}\rule{\linewidth}{1.2pt}}}\vspace{6mm}}
-\makeatother
-\pagestyle{fancy}\fancyhf{}\fancyfoot[C]{\small\color{muted}\thepage}\renewcommand{\headrulewidth}{0pt}` },
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0pt}` },
 ];
 
 const MK1 = '% >>> scripta-style', MK2 = '% <<< scripta-style';
@@ -61,6 +72,10 @@ export function setMeta(src: string, key: 'title' | 'author', value: string) {
   if (re.test(src)) return src.replace(re, () => `\\${key}{${value}}`);
   return src.replace('\\begin{document}', () => `\\${key}{${value}}\n\\begin{document}`);
 }
+
+const ACCENT = /\\definecolor\{accent\}\{HTML\}\{([0-9A-Fa-f]{6})\}/;
+export const getAccent = (src: string) => src.match(ACCENT)?.[1].toLowerCase();
+export const setAccent = (src: string, hex: string) => src.replace(ACCENT, () => `\\definecolor{accent}{HTML}{${hex.replace('#', '').toUpperCase()}}`);
 
 export function applyStyle(src: string, id: string) {
   const parts = splitDoc(src);
@@ -121,7 +136,7 @@ const FMT: Record<string, string> = { textbf: 'strong', textit: 'em', emph: 'em'
 function inline(s: string): string {
   let out = '', buf = '', i = 0;
   const flush = () => { if (buf) { out += escHtml(buf); buf = ''; } };
-  const raw = (end: number, label?: string, math = false) => { flush(); out += chip(s.slice(i, end), label, math); i = end; };
+  const raw = (end: number, label?: string, math = false) => { flush(); const src = s.slice(i, end); out += chip(src, label ?? (math ? src.replace(/^\$\$?|\$\$?$|^\\[(\[]|\\[)\]]$/g, '').trim() : undefined), math); i = end; };
   while (i < s.length) {
     const c = s[i];
     if (c === '\n' || c === '\t') { buf += ' '; i++; }
@@ -182,7 +197,8 @@ function chunks(body: string) {
 const wrap = (tag: string, inner: string, src: string, extra = '') => `<${tag} data-s="${enc(src)}"${extra}>${inner}</${tag}>`;
 function rawBlock(src: string) {
   const first = src.trim().split('\n')[0];
-  const label = first.length > 70 ? `${first.slice(0, 69)}…` : first;
+  const NICE: Record<string, string> = { '\\maketitle': 'Title, author and date', '\\tableofcontents': 'Table of contents', '\\newpage': 'Page break', '\\clearpage': 'Page break', '\\printbibliography': 'Bibliography' };
+  const label = NICE[first.trim()] ?? (first.length > 70 ? `${first.slice(0, 69)}…` : first);
   return `<div class="raw-block" contenteditable="false" data-s="${enc(src)}" data-raw="${enc(src)}"><span class="raw-tag">LaTeX</span><code>${escHtml(label)}</code>${src.trim().includes('\n') ? '<small>+ more lines · edit in LaTeX mode</small>' : ''}</div>`;
 }
 

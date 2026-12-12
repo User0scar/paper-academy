@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import { Bold, Code, Heading1, Heading2, Heading3, Italic, List, ListOrdered, Minus, Pilcrow, Quote, Redo2, Sigma, Underline, Undo2 } from 'lucide-react';
-import { chip, getMeta, setMeta, stampHashes, texToVisual, visualToTex } from './latex';
+import { chip, getAccent, getMeta, setMeta, stampHashes, texToVisual, visualToTex } from './latex';
 
 type Props = { source: string; onChange: (tex: string) => void };
 
@@ -67,7 +67,7 @@ export function VisualEditor({ source, onChange }: Props) {
     </div>
     <div className="visual-paper-wrap">
       {hasTitle && <div className="doc-meta"><label>Title<input value={getMeta(source, 'title')} placeholder="Document title" onChange={e => meta('title', e.target.value)} /></label><label>Author<input value={getMeta(source, 'author')} placeholder="Your name" onChange={e => meta('author', e.target.value)} /></label></div>}
-      <div ref={canvas} className="visual-paper" contentEditable suppressContentEditableWarning spellCheck
+      <div ref={canvas} className="visual-paper" style={{ ...(getAccent(source) ? { '--doc-accent': `#${getAccent(source)}` } : {}) } as CSSProperties} contentEditable suppressContentEditableWarning spellCheck
         onInput={touch} onBlur={flush} onClick={e => editChip(e.target as HTMLElement)}
         onPaste={e => { e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain')); }} />
     </div>

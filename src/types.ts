@@ -52,14 +52,20 @@ export type EditorPreferences = {
   engine: 'auto' | 'pdflatex' | 'xelatex';
   previewZoom: number;
   accent: string;
+  palette: 'graphite' | 'midnight' | 'forest' | 'ember';
+  discordWebhook: string;
+  discordAuto: boolean;
 };
 
 export const DEFAULT_PREFERENCES: EditorPreferences = {
   theme: 'dark',
-  fontSize: 14,
+  fontSize: 15,
   autoCompile: false,
   autoCompileDelay: 1400,
   engine: 'pdflatex',
   previewZoom: 100,
-  accent: '#0fa968',
+  accent: '',
+  palette: 'graphite',
+  discordWebhook: '',
+  discordAuto: true,
 };

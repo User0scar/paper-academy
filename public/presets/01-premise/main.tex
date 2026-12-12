@@ -1,0 +1,74 @@
+% >>> scripta-style:philosophy
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[a4paper,margin=28mm,headheight=14pt]{geometry}
+
+\definecolor{accent}{HTML}{1F6F54}   % headings and links
+\usepackage[colorlinks=true,allcolors=accent]{hyperref}
+
+\setlength{\parskip}{0.65em}
+\setlength{\parindent}{0pt}
+\titleformat{\section}{\Large\bfseries\color{accent}}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.6em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\scshape The Argument}   % edit the header text here
+\fancyhead[R]{\small\thepage}
+% <<< scripta-style
+\title{The Title of Your Argument}
+\author{Author Name}
+\date{\today}
+\begin{document}
+\maketitle
+
+\tableofcontents
+\newpage
+
+\section*{About this paper}
+Briefly introduce the question you are investigating and who the paper is for. Say honestly what you do and do not know. Readers value candour.
+
+\section{Preliminary distinctions}
+Define the key terms before using them.
+
+\textbf{Term one:} what it means in this paper.
+
+\textbf{Term two:} how it differs from the first.
+
+\section{The central question}
+State the disputed question directly and name the main competing answers.
+
+\section{The argument}
+\begin{enumerate}
+\item First premise: state the initial claim.
+\item Second premise: state the next claim.
+\item Therefore, the conclusion that follows if the premises are true.
+\end{enumerate}
+
+\subsection{Defence of the premises}
+Explain why each premise should be accepted, with examples or references.
+
+\section{Objections and replies}
+\subsection{Objection one}
+Present the objection in its strongest form.
+
+\textbf{Reply.} Answer it directly.
+
+\subsection{Objection two}
+Add another objection and a reply.
+
+\section{Conclusion}
+Summarise what has been shown and what remains open.
+
+\section*{Further reading}
+\begin{enumerate}
+\item Author, \textit{Title of a recommended book}.
+\end{enumerate}
+\end{document}

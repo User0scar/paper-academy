@@ -1,63 +1,96 @@
-% EXAMPLE PAPER — an original, short worked example using THE ARGUMENT layout.
+% >>> scripta-style:philosophy
 \documentclass[11pt,a4paper]{article}
-\usepackage[margin=26mm,headheight=16pt]{geometry}
-\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage{newtxtext,newtxmath}
-\usepackage{xcolor}\usepackage{titlesec}\usepackage{fancyhdr}\usepackage{enumitem}\usepackage{tcolorbox}\usepackage{hyperref}\usepackage{microtype}
-\definecolor{deepteal}{HTML}{174C55}\definecolor{teal}{HTML}{2A7B78}\definecolor{mist}{HTML}{EEF5F4}\definecolor{inkgray}{HTML}{59656B}
-\hypersetup{colorlinks=true,linkcolor=deepteal,urlcolor=teal}
-\pagestyle{fancy}\fancyhf{}\lhead{\small\color{inkgray}PHILOSOPHY OF IDENTITY}\rhead{\small\color{inkgray}EXAMPLE PAPER}\cfoot{\small\color{inkgray}\thepage}\renewcommand{\headrulewidth}{0.35pt}
-\titleformat{\section}{\Large\bfseries\color{deepteal}}{\thesection}{0.7em}{}[\vspace{2pt}{\color{teal}\titlerule}]
-\titleformat{\subsection}{\large\bfseries\color{teal}}{\thesubsection}{0.7em}{}
-\setlength{\parindent}{1.15em}\setlength{\parskip}{2pt}
-\newtcolorbox{argumentbox}{colback=mist,colframe=mist,boxrule=0pt,arc=1mm,left=4mm,right=4mm,top=3mm,bottom=3mm}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[a4paper,margin=28mm,headheight=14pt]{geometry}
+
+\definecolor{accent}{HTML}{1F6F54}   % headings and links
+\usepackage[colorlinks=true,allcolors=accent]{hyperref}
+
+\setlength{\parskip}{0.65em}
+\setlength{\parindent}{0pt}
+\titleformat{\section}{\Large\bfseries\color{accent}}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.6em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\scshape Short title}   % edit the header text here
+\fancyhead[R]{\small\thepage}
+% <<< scripta-style
+\title{The Ship of Theseus}
+\author{Example Author}
+\date{\today}
 \begin{document}
-\begin{center}
-{\small\textcolor{teal}{\MakeUppercase{A SHORT PHILOSOPHICAL PAPER}}}\par\vspace{7mm}
-{\huge\bfseries\color{deepteal} Can a Ship Remain the Same\par Through Change?}\par\vspace{3mm}
-{\large\color{inkgray} A modest account of identity, parts and continuity}\par\vspace{7mm}
-{\large Example Author}\par\vspace{2mm}
-{\small\color{inkgray} Sample document $\vert$ December 2026}
-\end{center}
-\vspace{3mm}{\color{teal}\rule{\linewidth}{1pt}}
-\section*{About this paper}
-This short example introduces the Ship of Theseus puzzle and defends a limited conclusion: the identity of an artefact is not determined by the continued presence of every original part. The paper distinguishes material continuity from continuity of organisation and history.
+\maketitle
+
 \tableofcontents
 \newpage
+
+\section*{About this paper}
+
+This short example introduces the Ship of Theseus puzzle and defends a limited conclusion: the identity of an artefact is not determined by the continued presence of every original part. The paper distinguishes material continuity from continuity of organisation and history.
+
+\tableofcontents
+
+\newpage
+
 \section{The problem of identity}
+
 Suppose a wooden ship is repaired over many years. Each damaged plank is replaced, one at a time, until none of the original planks remains. We might still call it the same ship. Yet if every original plank is collected and assembled into a second vessel, a puzzle appears: which ship, if either, is the original?
 
 The puzzle is associated with an ancient discussion reported by Plutarch. Its force comes from the fact that two familiar ways of identifying an object seem to point in different directions. One emphasises the material from which it is made; the other emphasises the organised object that persists through repair.
+
 \section{Preliminary distinctions}
+
 For clarity, three ideas should be separated:
-\begin{enumerate}[leftmargin=2em,itemsep=3pt]
+
+\begin{enumerate}
 \item \textbf{Material continuity:} the retention of the same physical components.
 \item \textbf{Organisational continuity:} the continuation of the arrangement and function that make the object the kind of thing it is.
 \item \textbf{Historical continuity:} an uninterrupted path of repair and use connecting the later object to the earlier one.
 \end{enumerate}
 These concepts can overlap, but they are not identical. A restored painting may retain its identity despite replacement of some material; a heap of its discarded pigments would not thereby become the painting.
+
 \section{A proposed answer}
+
 The case concerns an artefact, not a naturally living organism. Artefacts are partly identified by human purposes, construction and continuing histories. For that reason, the gradual replacement of a ship's planks need not destroy its identity, provided that the repair process preserves an appropriate continuity of organisation and history.
 
 This does not mean that material is irrelevant. If every component is replaced at once, or if the structure is dismantled and later reconstructed independently, the claim to be the original becomes weaker. The point is narrower: the continued presence of every original component is not a necessary condition of an artefact's identity.
+
 \section{The argument}
-\begin{argumentbox}
-\textbf{A continuity argument}\par\vspace{2pt}
-\begin{enumerate}[leftmargin=2em,itemsep=4pt]
+
+\textbf{A continuity argument}
+
+\begin{enumerate}
 \item Ordinary repairs can preserve an artefact even when some of its material parts are replaced.
 \item The gradual replacement of parts can preserve the object's organisation and uninterrupted history.
 \item Therefore, retaining every original part is not necessary for the continued identity of an artefact.
 \end{enumerate}
-\end{argumentbox}
 The conclusion is deliberately limited. It does not settle every possible version of the puzzle, especially the case in which the removed planks are later reassembled. It establishes only that identity cannot be reduced to the numerical sameness of all material parts.
+
 \section{An objection and a reply}
+
 \subsection{Objection: the original matter has been lost}
+
 One might object that a ship is the very collection of wood from which it was built. If all of that wood is replaced, then the original ship no longer exists. The repaired vessel may be an excellent copy, but it is not numerically the same object.
+
 \subsection{Reply: artefacts have more than one identity condition}
+
 This objection assumes that material composition is the sole criterion of identity. That assumption is not obvious. In ordinary practice, a ship can undergo repairs, have a mast replaced, or receive new planks without becoming a different ship at each stage. The objection therefore needs to explain why gradual replacement is acceptable up to a point but identity suddenly disappears when the final original plank is removed.
 
 A defender of material continuity may offer such a threshold, but the threshold requires an independent argument. Until then, the more cautious conclusion is that material continuity matters without being the only relevant factor.
+
 \section{Conclusion}
+
 The Ship of Theseus puzzle shows that questions about identity depend on what kind of thing is being considered and which features are essential to it. In the case of an artefact, organisation and historical continuity can help explain why an object remains the same through ordinary repair. The example does not eliminate every difficulty, but it shows why the loss of original matter need not by itself settle the question.
+
 \section*{Reference}
+
 Plutarch, \textit{Life of Theseus}, 23. The ancient passage is a point of departure for the puzzle; the argument developed here is an illustrative interpretation.
 \end{document}

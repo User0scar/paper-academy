@@ -1,0 +1,53 @@
+% >>> scripta-style:report
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[a4paper,margin=25mm]{geometry}
+
+\definecolor{accent}{HTML}{1F3A5F}   % headings and links
+\usepackage[colorlinks=true,allcolors=accent]{hyperref}
+
+\setlength{\parskip}{0.6em}
+\setlength{\parindent}{0pt}
+\titleformat{\section}{\sffamily\Large\bfseries\color{accent}}{\thesection}{0.7em}{}
+\titleformat{\subsection}{\sffamily\large\bfseries\color{accent}}{\thesubsection}{0.7em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0pt}
+% <<< scripta-style
+\title{Title of the Paper}
+\author{Author Name}
+\date{\today}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Write a short summary of the question, the method and the main result.
+\end{abstract}
+
+\noindent\textbf{Keywords:} first, second, third
+
+\section{Introduction}
+Explain the problem and why it matters.
+
+\section{Method}
+Describe what you did. Cite related work like this~\cite{smith2020}.
+
+\section{Results}
+Present what you found.
+
+\section{Discussion}
+Say what the results mean and what the limits are.
+
+\begin{thebibliography}{9}
+\bibitem{smith2020} A. Smith, \textit{Title of the Work}, Publisher, 2020.
+\end{thebibliography}
+\end{document}

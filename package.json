@@ -10,9 +10,9 @@
     "typecheck": "tsc --noEmit -p tsconfig.app.json"
   },
   "dependencies": {
-    "@fontsource-variable/inter": "^5.3.1",
+    "@fontsource-variable/instrument-sans": "^5.3.1",
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
-    "@fontsource/instrument-serif": "^5.3.1",
+    "@fontsource-variable/newsreader": "^5.3.1",
     "@monaco-editor/react": "4.6.0",
     "@siglum/engine": "0.2.2",
     "idb": "8.0.3",

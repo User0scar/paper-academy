@@ -1,4 +1,4 @@
-# Scripta — Local-first LaTeX Studio
+# Scripta: Local-first LaTeX Studio
 
 Scripta is a browser-based document workspace built around ordinary LaTeX project files. It includes a three-panel editor, a Word-like visual mode for supported simple documents, a full source editor, local project storage, PDF preview, documentation and the supplied nine-template collection.
 

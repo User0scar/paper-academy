@@ -1,0 +1,52 @@
+% >>> scripta-style:philosophy
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[a4paper,margin=28mm,headheight=14pt]{geometry}
+
+\definecolor{accent}{HTML}{1F6F54}   % headings and links
+\usepackage[colorlinks=true,allcolors=accent]{hyperref}
+
+\setlength{\parskip}{0.65em}
+\setlength{\parindent}{0pt}
+\titleformat{\section}{\Large\bfseries\color{accent}}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.6em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\scshape Quaestio}   % edit the header text here
+\fancyhead[R]{\small\thepage}
+% <<< scripta-style
+\title{Question: Whether Your Thesis Is True}
+\author{Author Name}
+\date{\today}
+\begin{document}
+\maketitle
+
+\section{Question one}
+\textit{Whether your thesis is true?}
+
+\subsection*{Objection 1}
+It seems that the thesis is false, because\ldots{} State the objection in its strongest form.
+
+\subsection*{Objection 2}
+Further, it seems that\ldots{} Add a second objection.
+
+\subsection*{On the contrary}
+Cite an authority or a plain fact that points the other way.
+
+\subsection*{I answer that}
+Give your own answer and the reasoning behind it. Distinguish terms where needed.
+
+\subsection*{Reply to objection 1}
+Answer the first objection.
+
+\subsection*{Reply to objection 2}
+Answer the second objection.
+\end{document}

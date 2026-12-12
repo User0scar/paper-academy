@@ -40,10 +40,10 @@ export async function deleteProject(id: string) {
 
 export async function readPreferences(): Promise<EditorPreferences> {
   const db = await database();
-  return { ...DEFAULT_PREFERENCES, ...((await db.get('preferences', 'app3')) as Partial<EditorPreferences> | undefined) };
+  return { ...DEFAULT_PREFERENCES, ...((await db.get('preferences', 'app5')) as Partial<EditorPreferences> | undefined) };
 }
 
 export async function savePreferences(value: EditorPreferences) {
   const db = await database();
-  await db.put('preferences', value, 'app3');
+  await db.put('preferences', value, 'app5');
 }

@@ -1,4 +1,4 @@
-# Scripta — GitHub Pages deployment
+# Scripta: GitHub Pages deployment
 
 This archive contains the **contents of the repository root** (there is no enclosing `scripta-studio/` directory). It includes the source app, all bundled templates and previews, and the GitHub Actions deployment workflow at `.github/workflows/deploy.yml`.
 

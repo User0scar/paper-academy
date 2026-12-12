@@ -1,48 +1,48 @@
 {
   "collection": "LaTeX Preset Collection - Visual Edition",
   "version": 3,
-  "description": "Local-first LaTeX starter presets. The Argument and Disputatio are the two featured flagship philosophy templates.",
+  "description": "Simple LaTeX templates you can build on.",
   "presets": [
     {
-      "id": "the-argument",
-      "folder": "04-the-argument-philosophy-paper",
-      "name": "The Argument",
-      "subtitle": "Philosophy Paper",
+      "id": "premise",
+      "folder": "01-premise",
+      "name": "Premise",
+      "subtitle": "Philosophy paper",
       "category": "Philosophy",
       "level": "Intermediate",
-      "style": "Clean serif layout inspired by the supplied contingency paper: centered title, contents, definitions, numbered argument, objections and reply. Featured flagship preset.",
+      "style": "Philosophy paper with contents, definitions, a numbered argument and objections.",
       "files": [
         "main.tex",
         "main.pdf"
       ],
       "featured": true,
-      "featuredOrder": 1,
-      "collectionRole": "flagship"
+      "collectionRole": "flagship",
+      "featuredOrder": 1
     },
     {
-      "id": "disputatio",
-      "folder": "05-disputatio-scholastic-treatise",
-      "name": "Disputatio",
-      "subtitle": "Scholastic Treatise",
+      "id": "quaestio",
+      "folder": "02-quaestio",
+      "name": "Quaestio",
+      "subtitle": "Scholastic question",
       "category": "Philosophy",
       "level": "Advanced",
-      "style": "Book-like classical design with oxblood and antique gold, chapter openings, formal objections, Sed contra and Respondeo. Featured flagship preset.",
+      "style": "Scholastic layout: objections, On the contrary, I answer that, and replies.",
       "files": [
         "main.tex",
         "main.pdf"
       ],
       "featured": true,
-      "featuredOrder": 2,
-      "collectionRole": "flagship"
+      "collectionRole": "flagship",
+      "featuredOrder": 2
     },
     {
-      "id": "daymark",
-      "folder": "01-daymark-everyday-notes",
-      "name": "Daymark",
-      "subtitle": "Everyday Notes",
-      "category": "Everyday",
+      "id": "lecture-notes",
+      "folder": "03-lecture-notes",
+      "name": "Lecture Notes",
+      "subtitle": "Definitions and proofs",
+      "category": "Study",
       "level": "Beginner",
-      "style": "Warm green and clay; sans-serif, lightweight page with quick sections and a highlight panel.",
+      "style": "Class notes with definitions, theorems and proofs.",
       "files": [
         "main.tex",
         "main.pdf"
@@ -51,13 +51,43 @@
       "collectionRole": "additional"
     },
     {
-      "id": "campus",
-      "folder": "02-campus-student-essay",
-      "name": "Campus",
-      "subtitle": "Student Essay",
+      "id": "lab-report",
+      "folder": "04-lab-report",
+      "name": "Lab Report",
+      "subtitle": "Method and results",
+      "category": "Study",
+      "level": "Intermediate",
+      "style": "Lab report with a method list, an equation and a results table.",
+      "files": [
+        "main.tex",
+        "main.pdf"
+      ],
+      "featured": false,
+      "collectionRole": "additional"
+    },
+    {
+      "id": "research-paper",
+      "folder": "05-research-paper",
+      "name": "Research Paper",
+      "subtitle": "Abstract and references",
       "category": "Academic",
+      "level": "Intermediate",
+      "style": "Paper with an abstract, keywords, sections and a bibliography.",
+      "files": [
+        "main.tex",
+        "main.pdf"
+      ],
+      "featured": false,
+      "collectionRole": "additional"
+    },
+    {
+      "id": "resume",
+      "folder": "06-resume",
+      "name": "Resume",
+      "subtitle": "One page",
+      "category": "Work",
       "level": "Beginner",
-      "style": "Traditional student essay with navy and teal headings, compact author details and clear numbered sections.",
+      "style": "One page resume with a clean, simple layout.",
       "files": [
         "main.tex",
         "main.pdf"
@@ -66,58 +96,28 @@
       "collectionRole": "additional"
     },
     {
-      "id": "aperture",
-      "folder": "03-aperture-research-article",
-      "name": "Aperture",
-      "subtitle": "Research Article",
-      "category": "Academic",
-      "level": "Intermediate",
-      "style": "Journal-inspired indigo and sky-blue palette, structured abstract, keywords and research sections.",
-      "files": [
-        "main.tex",
-        "main.pdf"
-      ],
-      "featured": false,
-      "collectionRole": "additional"
-    },
-    {
-      "id": "civic-review",
-      "folder": "06-civic-review-longform-essay",
-      "name": "Civic Review",
-      "subtitle": "Long-form Essay",
-      "category": "Writing",
-      "level": "Intermediate",
-      "style": "Editorial title panel in ink and rust, pull quotes and narrative-style section headings.",
-      "files": [
-        "main.tex",
-        "main.pdf"
-      ],
-      "featured": false,
-      "collectionRole": "additional"
-    },
-    {
-      "id": "pragma",
-      "folder": "07-pragma-technical-report",
-      "name": "Pragma",
-      "subtitle": "Technical / Project Report",
-      "category": "Professional",
-      "level": "Intermediate",
-      "style": "Data-forward navy and orange report with executive summary, metadata, tables, methodology and recommendations.",
-      "files": [
-        "main.tex",
-        "main.pdf"
-      ],
-      "featured": false,
-      "collectionRole": "additional"
-    },
-    {
-      "id": "marginalia",
-      "folder": "08-marginalia-reading-review",
-      "name": "Marginalia",
-      "subtitle": "Reading Notes & Review",
-      "category": "Everyday",
+      "id": "letter",
+      "folder": "07-letter",
+      "name": "Letter",
+      "subtitle": "Formal letter",
+      "category": "Work",
       "level": "Beginner",
-      "style": "Plum and mustard reading journal with thesis panel, definitions, quotation callout and critical response.",
+      "style": "A formal letter with sender, date and recipient.",
+      "files": [
+        "main.tex",
+        "main.pdf"
+      ],
+      "featured": false,
+      "collectionRole": "additional"
+    },
+    {
+      "id": "proposal",
+      "folder": "08-proposal",
+      "name": "Proposal",
+      "subtitle": "Project proposal",
+      "category": "Work",
+      "level": "Beginner",
+      "style": "Project proposal with a plan, budget table and timeline.",
       "files": [
         "main.tex",
         "main.pdf"
@@ -132,7 +132,7 @@
       "subtitle": "A Short Philosophical Paper",
       "category": "Example",
       "level": "Completed example",
-      "style": "A completed short sample using The Argument visual language to demonstrate a finished paper.",
+      "style": "A finished example paper to learn from.",
       "files": [
         "main.tex",
         "main.pdf"
@@ -145,23 +145,23 @@
     {
       "id": "featured",
       "title": "Featured philosophy templates",
-      "description": "The two flagship layouts for substantial philosophy writing.",
+      "description": "Two layouts for longer philosophy writing.",
       "presetIds": [
-        "the-argument",
-        "disputatio"
+        "premise",
+        "quaestio"
       ]
     },
     {
       "id": "more-presets",
       "title": "More templates",
-      "description": "Additional everyday, academic and professional starting points.",
+      "description": "Study, work and academic starting points.",
       "presetIds": [
-        "daymark",
-        "campus",
-        "aperture",
-        "civic-review",
-        "pragma",
-        "marginalia",
+        "lecture-notes",
+        "lab-report",
+        "research-paper",
+        "resume",
+        "letter",
+        "proposal",
         "example-paper"
       ]
     }

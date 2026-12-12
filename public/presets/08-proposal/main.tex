@@ -1,0 +1,61 @@
+% >>> scripta-style:report
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[a4paper,margin=25mm]{geometry}
+
+\definecolor{accent}{HTML}{1F3A5F}   % headings and links
+\usepackage[colorlinks=true,allcolors=accent]{hyperref}
+
+\setlength{\parskip}{0.6em}
+\setlength{\parindent}{0pt}
+\titleformat{\section}{\sffamily\Large\bfseries\color{accent}}{\thesection}{0.7em}{}
+\titleformat{\subsection}{\sffamily\large\bfseries\color{accent}}{\thesubsection}{0.7em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0pt}
+% <<< scripta-style
+\title{Project Proposal}
+\author{Your name}
+\date{\today}
+\begin{document}
+\maketitle
+
+\section{Summary}
+In two or three sentences: what you want to do and why.
+
+\section{The problem}
+Describe what is wrong or missing today.
+
+\section{The plan}
+\begin{enumerate}
+\item First step
+\item Second step
+\item Third step
+\end{enumerate}
+
+\section{Budget}
+\begin{center}
+\begin{tabular}{lr}
+\hline
+Item & Cost \\
+\hline
+Equipment & 500 \\
+Software & 200 \\
+\hline
+Total & 700 \\
+\hline
+\end{tabular}
+\end{center}
+
+\section{Timeline}
+When does each step start and finish?
+\end{document}

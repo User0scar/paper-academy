@@ -1,62 +1,79 @@
-import { useMemo, useState } from 'react';
-import { BookOpen, Check, Clipboard, Search, X } from 'lucide-react';
-import { DOC_CATEGORIES, DOCS, type DocEntry } from './docs';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, ArrowUpRight, Check, Copy, Search, X } from 'lucide-react';
+import { DOC_CATEGORIES, DOCS } from './docs';
 
 type Props = { onInsert?: (code: string) => void; onClose?: () => void; embedded?: boolean };
 
 export function Documentation({ onInsert, onClose, embedded = false }: Props) {
   const [query, setQuery] = useState('');
-  const [category, setCategory] = useState('LaTeX fundamentals');
-  const [selectedId, setSelectedId] = useState('documentclass');
-  const [copied, setCopied] = useState(false);
-  const selected = DOCS.find(entry => entry.id === selectedId) || DOCS[0];
-  const filtered = useMemo(() => DOCS.filter(entry => {
+  const [category, setCategory] = useState('');
+  const [selectedId, setSelectedId] = useState(DOCS[0].id);
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState('');
+  const article = useRef<HTMLElement>(null);
+
+  const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return (!q || [entry.title, entry.purpose, entry.syntax, entry.example, entry.category].join(' ').toLowerCase().includes(q))
-      && (!category || entry.category === category);
-  }), [query, category]);
+    return DOCS.filter(e => (!q || [e.title, e.purpose, e.syntax, e.example, e.category].join(' ').toLowerCase().includes(q)) && (!category || e.category === category));
+  }, [query, category]);
 
-  async function copy(text: string) {
-    await navigator.clipboard.writeText(text);
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1200);
-  }
+  useEffect(() => { if (filtered.length && !filtered.some(e => e.id === selectedId)) setSelectedId(filtered[0].id); }, [filtered, selectedId]);
 
-  return <div className={`docs-view ${embedded ? 'docs-embedded' : ''}`}>
-    <div className="docs-header">
-      <div><div className="eyebrow">REFERENCE LIBRARY</div><h2>LaTeX knowledge centre</h2><p>Clear explanations, practical examples and snippets you can insert into your document.</p></div>
-      {onClose && <button className="icon-button" onClick={onClose} aria-label="Close documentation"><X size={18} /></button>}
-    </div>
-    <div className="docs-layout">
-      <aside className="docs-sidebar">
-        <div className="search-box"><Search size={16} /><input placeholder="Search commands…" value={query} onChange={event => setQuery(event.target.value)} /></div>
-        <div className="docs-category-label">CATEGORIES</div>
-        {DOC_CATEGORIES.map(item => <button className={`docs-category ${category === item ? 'active' : ''}`} key={item} onClick={() => setCategory(item)}>{item}<span>{DOCS.filter(entry => entry.category === item).length}</span></button>)}
-        <button className={`docs-category all-docs ${category === '' ? 'active' : ''}`} onClick={() => setCategory('')}>All topics</button>
-      </aside>
-      <div className="docs-results">
-        {filtered.length ? filtered.map(entry => <button key={entry.id} className={`doc-result ${selected.id === entry.id ? 'active' : ''}`} onClick={() => setSelectedId(entry.id)}><span className="doc-result-title">{entry.title}</span><span>{entry.purpose}</span></button>) : <div className="empty-state small">No matching commands.</div>}
+  const selected = DOCS.find(e => e.id === selectedId) || DOCS[0];
+  const groups = (category || query.trim() ? [['', filtered]] : DOC_CATEGORIES.map(c => [c, filtered.filter(e => e.category === c)])).filter(g => (g[1] as typeof DOCS).length) as Array<[string, typeof DOCS]>;
+
+  const copy = async (key: string, text: string) => {
+    try { await navigator.clipboard.writeText(text); setCopied(key); window.setTimeout(() => setCopied(''), 1400); } catch { /* clipboard blocked */ }
+  };
+  const pick = (id: string) => { setSelectedId(id); setOpen(true); article.current?.scrollTo?.({ top: 0 }); window.scrollTo({ top: embedded ? window.scrollY : 0 }); };
+
+  const code = (label: string, key: string, text: string) => <div className="dx-code">
+    <div className="dx-code-bar"><span>{label}</span><button onClick={() => copy(key, text)} aria-label={`Copy ${label.toLowerCase()}`}>{copied === key ? <><Check size={14} /> Copied</> : <><Copy size={14} /> Copy</>}</button></div>
+    <pre><code>{text}</code></pre>
+  </div>;
+
+  return <div className={`dx ${embedded ? 'dx-embedded' : ''} ${open ? 'dx-open' : ''}`}>
+    <header className="dx-hero">
+      {onClose && (embedded
+        ? <button className="icon-button dx-close" onClick={onClose} aria-label="Close documentation"><X size={18} /></button>
+        : <button className="dx-back" onClick={onClose}><ArrowLeft size={15} /> Back</button>)}
+      <div className="eyebrow">DOCUMENTATION</div>
+      <h1>Learn LaTeX</h1>
+      <p>Short explanations and examples for the commands you use most.</p>
+      <label className="dx-search"><Search size={18} /><input placeholder="Search commands, for example section or table" value={query} onChange={e => setQuery(e.target.value)} />{query && <button type="button" onClick={() => setQuery('')} aria-label="Clear search"><X size={15} /></button>}</label>
+      <div className="dx-chips" role="tablist">
+        <button className={!category ? 'active' : ''} onClick={() => setCategory('')}>All</button>
+        {DOC_CATEGORIES.map(c => <button key={c} className={category === c ? 'active' : ''} onClick={() => setCategory(c)}>{c}</button>)}
       </div>
-      <article className="doc-article">
-        {selected ? <>
-          <div className="doc-breadcrumb"><BookOpen size={15} /> {selected.category}</div>
-          <h3>{selected.title}</h3>
-          <p className="doc-purpose">{selected.purpose}</p>
-          <h4>Syntax</h4>
-          <pre className="code-sample"><code>{selected.syntax}</code><button onClick={() => copy(selected.syntax)} aria-label="Copy syntax"><Clipboard size={15} /></button></pre>
-          <h4>Example</h4>
-          <pre className="code-sample"><code>{selected.example}</code><button onClick={() => copy(selected.example)} aria-label="Copy example">{copied ? <Check size={15} /> : <Clipboard size={15} />}</button></pre>
-          <h4>How it works</h4>
-          <p>{selected.explanation}</p>
-          <div className="doc-actions">
-            {onInsert && <button className="primary-button compact" onClick={() => onInsert(selected.example)}>Insert example <span>↗</span></button>}
-            <button className="secondary-button compact" onClick={() => copy(selected.example)}>{copied ? 'Copied' : 'Copy example'}</button>
-          </div>
-          {selected.related.length > 0 && <div className="related-docs"><span>RELATED</span>{selected.related.map(id => {
-            const related = DOCS.find(entry => entry.id === id);
-            return related ? <button key={id} onClick={() => { setSelectedId(id); setCategory(related.category); }}>{related.title}</button> : null;
-          })}</div>}
-        </> : <div className="empty-state">Choose a topic to begin.</div>}
+    </header>
+
+    <div className="dx-body">
+      <nav className="dx-list" aria-label="Topics">
+        {groups.length ? groups.map(([label, list]) => <div key={label || 'results'} className="dx-group">
+          {label && <div className="dx-group-label">{label}</div>}
+          {list.map(e => <button key={e.id} className={`dx-item ${e.id === selected.id ? 'active' : ''}`} onClick={() => pick(e.id)}>
+            <b className={e.title.startsWith('\\') ? 'mono' : ''}>{e.title}</b><span>{e.purpose}</span>
+          </button>)}
+        </div>) : <div className="dx-empty"><b>No topics found</b><span>Try a different word.</span><button className="secondary-button compact" onClick={() => { setQuery(''); setCategory(''); }}>Clear search</button></div>}
+      </nav>
+
+      <article className="dx-article" ref={article}>
+        <button className="dx-mobile-back" onClick={() => setOpen(false)}><ArrowLeft size={15} /> All topics</button>
+        <span className="dx-pill">{selected.category}</span>
+        <h2 className={selected.title.startsWith('\\') ? 'mono' : ''}>{selected.title}</h2>
+        <p className="dx-lead">{selected.purpose}</p>
+        {code('Syntax', 'syntax', selected.syntax)}
+        {code('Example', 'example', selected.example)}
+        <h3>How it works</h3>
+        <p>{selected.explanation}</p>
+        <div className="dx-actions">
+          {onInsert && <button className="primary-button" onClick={() => onInsert(selected.example)}>Insert into document <ArrowUpRight size={16} /></button>}
+          <button className="secondary-button" onClick={() => copy('example', selected.example)}>{copied === 'example' ? 'Copied' : 'Copy example'}</button>
+        </div>
+        {selected.related.length > 0 && <div className="dx-related"><span>Related</span>{selected.related.map(id => {
+          const r = DOCS.find(e => e.id === id);
+          return r ? <button key={id} onClick={() => { setCategory(''); pick(id); }}>{r.title}</button> : null;
+        })}</div>}
       </article>
     </div>
   </div>;
