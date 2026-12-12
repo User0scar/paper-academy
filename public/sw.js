@@ -1,4 +1,4 @@
-const CACHE = 'scripta-shell-v4';
+const CACHE = 'scripta-shell-v5';
 const APP_BASE = new URL(self.registration.scope);
 const SHELL = [
   new URL('./', APP_BASE).href,

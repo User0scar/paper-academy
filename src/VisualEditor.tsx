@@ -31,6 +31,13 @@ export function VisualEditor({ source, onChange }: Props) {
   const meta = (key: 'title' | 'author', v: string) => { flush(); latest.current.onChange(setMeta(latest.current.source, key, v)); };
   const hasTitle = /^\\title\{/m.test(source);
 
+  useEffect(() => {
+    const f = () => flush();
+    window.addEventListener('scripta-flush', f);
+    return () => window.removeEventListener('scripta-flush', f);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const run = (cmd: string, value?: string) => { canvas.current?.focus(); document.execCommand(cmd, false, value); touch(); };
   const insertMath = () => {
     const f = window.prompt('LaTeX formula (without $ signs):', 'E = mc^2');

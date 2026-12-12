@@ -15,7 +15,7 @@ import { loadPresetCatalog, loadPresetProject, presetPdfUrl, presetThumbnail, mi
 import { compileProject, prewarmCompiler } from './compiler';
 import { downloadBlob, exportProjectZip, fileAsText, findMainFile, importTexFile, importZip, readDirectory, writeProjectToDirectory } from './files';
 import { BLANK_TEX, STYLES, applyStyle, canUseVisualEditor, currentStyle, getAccent, hash, setAccent } from './latex';
-import { PdfViewer } from './PdfViewer';
+import { PdfViewer, type Locate } from './PdfViewer';
 import { Tour, type TourStep } from './Tour';
 import { isDiscordWebhook, sendToDiscord } from './discord';
 import EditorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker';
@@ -86,6 +86,8 @@ function App() {
   const [previewPreset, setPreviewPreset] = useState<Preset | null>(null);
   const [templateSearch, setTemplateSearch] = useState('');
   const [templateCategory, setTemplateCategory] = useState('All');
+  const [showAllRecent, setShowAllRecent] = useState(false);
+  const searchRef = useRef<HTMLInputElement>(null);
   const [homeTab, setHomeTab] = useState<'templates' | 'recent'>('templates');
   const [preferences, setPreferences] = useState<EditorPreferences>(DEFAULT_PREFERENCES);
   const [preferencesReady, setPreferencesReady] = useState(false);
@@ -117,8 +119,10 @@ function App() {
 
   const activeFile = project?.files.find(file => file.path === activePath);
   const source = fileAsText(activeFile);
+  const projectRef = useRef<Project | null>(null);
   const mainSource = project ? fileAsText(project.files.find(file => file.path === project.mainFile)) : '';
   const canVisual = canUseVisualEditor(mainSource);
+  projectRef.current = project;
   const lastBuildKey = useRef('');
   const mobileRef = useRef(false);
   const lastDiscord = useRef(0);
@@ -259,7 +263,7 @@ function App() {
     setRecoveryState('saving');
     setActivePath(normalized.mainFile);
     setOpenTabs([normalized.mainFile]);
-    setMode(nextMode === 'source' && mobileRef.current && canUseVisualEditor(fileAsText(normalized.files.find(file => file.path === normalized.mainFile))) ? 'visual' : nextMode);
+    setMode(nextMode);
     lastBuildKey.current = '';
     setCompiledPdf(null);
     setCompileState('idle');
@@ -279,7 +283,7 @@ function App() {
       files: [{ path: 'main.tex', text: BLANK_TEX, mime: 'text/x-tex' }], createdAt: Date.now(), updatedAt: Date.now(),
     };
     await saveProject(next);
-    openProject(next, 'visual');
+    openProject(next, 'source');
     notify('New document created');
   }, [notify, openProject]);
 
@@ -536,6 +540,22 @@ function App() {
     return () => window.clearTimeout(t);
   }, [view, project?.id]);
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      const typing = !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable || !!el.closest?.('.monaco-editor'));
+      if (e.key === 'Escape') {
+        if (modal === 'preview' || modal === 'style' || modal === 'color' || modal === 'new-document') setModal(null);
+        else if (modal === 'name') { setModal(null); setPendingNew(null); }
+        else if (view === 'home' && el === searchRef.current) { setTemplateSearch(''); searchRef.current?.blur(); }
+      } else if (e.key === '/' && view === 'home' && !modal && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault(); searchRef.current?.focus(); searchRef.current?.select();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [modal, view]);
+
   const closeWarning = () => {
     if (warnNever) { try { localStorage.setItem(WARN_KEY, '1'); } catch { /* storage blocked */ } }
     setWarnOpen(false);
@@ -601,6 +621,47 @@ function App() {
     compileTimer.current = window.setTimeout(() => { void compile(projectAtSchedule); }, preferences.autoCompileDelay);
     return () => { if (compileTimer.current) window.clearTimeout(compileTimer.current); };
   }, [compileSignature, preferences.autoCompile, preferences.autoCompileDelay, preferences.engine, view]);
+
+  const compileRef = useRef(compile);
+  compileRef.current = compile;
+  const compileSoon = useCallback((force = false) => {
+    window.dispatchEvent(new Event('scripta-flush'));
+    window.setTimeout(() => { if (projectRef.current) void compileRef.current(projectRef.current, force); }, 80);
+  }, []);
+
+
+  const jumpToSource = (hit: Locate) => {
+    if (!project) return;
+    const main = project.files.find(f => f.path === project.mainFile)?.text ?? '';
+    const norm = (s: string) => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().toLowerCase();
+    const lines = main.split('\n');
+    const start = Math.max(0, lines.findIndex(l => l.includes('\\begin{document}')));
+    const clean = lines.map((l, i) => i < start ? '' : norm(l.replace(/%.*$/, '').replace(/\\[a-zA-Z@]+\*?(\[[^\]]*\])?/g, ' ')));
+    const words = norm(hit.line).split(' ').filter(Boolean);
+    const keys = [words.join(' ').slice(0, 70), words.slice(0, 6).join(' '), words.slice(0, 4).join(' '), words.slice(0, 3).join(' '), norm(hit.word)].filter(k => k.length >= 4);
+    const expected = ((hit.page - 1) + hit.relY) / Math.max(1, hit.pages);
+    let found = -1;
+    for (const key of keys) {
+      const matches = clean.map((c, i) => (c.includes(key) ? i : -1)).filter(i => i >= 0);
+      if (matches.length) { found = matches.reduce((b, i) => Math.abs((i - start) / Math.max(1, lines.length - start) - expected) < Math.abs((b - start) / Math.max(1, lines.length - start) - expected) ? i : b); break; }
+    }
+    setActivePath(project.mainFile);
+    setMode('source');
+    if (isMobile) setMobilePanel('editor');
+    if (found < 0) { notify('Could not find that spot in the LaTeX.'); return; }
+    const line = found + 1;
+    notify(`Jumped to line ${line}`);
+    let tries = 0;
+    const go = () => {
+      const ed = editorRef.current;
+      if (!ed && tries++ < 20) { window.setTimeout(go, 80); return; }
+      if (!ed) return;
+      ed.revealLineInCenter(line); ed.setPosition({ lineNumber: line, column: 1 });
+      const ids = ed.deltaDecorations([], [{ range: new monaco.Range(line, 1, line, 1), options: { isWholeLine: true, className: 'jump-line' } }]);
+      window.setTimeout(() => ed.deltaDecorations(ids, []), 1800);
+    };
+    window.setTimeout(go, 120);
+  };
 
   const changeVisualTex = useCallback((tex: string) => { if (project) updateFileContent(project.mainFile, tex); }, [project?.mainFile, updateFileContent]);
 
@@ -760,7 +821,7 @@ function App() {
       });
     }
     editor.addCommand(monacoInstance.KeyMod.CtrlCmd | monacoInstance.KeyCode.KeyS, () => { void saveToFolder(); });
-    editor.addCommand(monacoInstance.KeyMod.CtrlCmd | monacoInstance.KeyCode.Enter, () => { void compile(); });
+    editor.addCommand(monacoInstance.KeyMod.CtrlCmd | monacoInstance.KeyCode.Enter, () => compileSoon(true));
     editor.updateOptions({ fontSize: preferences.fontSize });
   };
 
@@ -807,54 +868,41 @@ function App() {
       </div>
     </header>}
 
-    {view === 'home' && <main className="home-view">
-      <section className="home-hero">
-        <div className="hero-copy">
-          <div className="eyebrow hero-eyebrow"><span className="eyebrow-line" /> LATEX EDITOR</div>
-          <h1>Write papers<br /><em>that look good.</em></h1>
-          <p>Write in plain LaTeX or in a simple visual editor. Your PDF builds right in the browser.</p>
-          <div className="hero-actions">
-            <button className="primary-button" onClick={openNewDocumentDialog}><Plus size={17} /> New document</button>
-            <button className="secondary-button" onClick={() => void openFolder()}><FolderOpen size={17} /> Open project folder</button>
+    {view === 'home' && <main className="hm">
+      <section className="hm-intro">
+        <div className="hm-intro-copy">
+          <h1>Write papers that look good.</h1>
+          <p>A local LaTeX and visual editor. Your files stay on this device.</p>
+          <div className="hm-actions">
+            <button className="primary-button" onClick={openNewDocumentDialog}><Plus size={16} /> New document</button>
+            <button className="secondary-button" onClick={() => void openFolder()}><FolderOpen size={16} /> Open folder</button>
           </div>
-          <div className="hero-assurance"><ShieldCheck size={15} /> Your files stay on your device <span>·</span> No account needed</div>
         </div>
-        <div className="hero-art" aria-label="A layered preview of a typeset document">
-          <div className="art-back art-page"><div className="art-rule" /><div className="art-line wide" /><div className="art-line" /><div className="art-line short" /><div className="art-section" /><div className="art-line wide" /><div className="art-line" /><div className="art-line" /><div className="art-quote" /></div>
-          <div className="art-front art-page"><div className="art-kicker">PHILOSOPHY / PAPER 01</div><div className="art-title">On the nature<br />of first principles</div><div className="art-subtitle">An inquiry into the grounds of explanation</div><div className="art-author">A. WRITER <span>DECEMBER 2026</span></div><div className="art-teal-rule" /><div className="art-section">01 &nbsp; Preliminary distinctions</div><div className="art-line wide" /><div className="art-line" /><div className="art-line wide" /><div className="art-line short" /><div className="art-section">02 &nbsp; The argument</div><div className="art-premises"><span>1.</span><i /><span>2.</span><i /><span>3.</span><i /></div><div className="art-line" /><div className="art-line wide" /><div className="art-page-number">1</div></div>
-          <div className="art-note"><span className="note-dot" /> LIVE PREVIEW <span className="note-separator" /> A4 / SERIF</div>
-          <div className="art-orbit orbit-one" /><div className="art-orbit orbit-two" />
-        </div>
+        {projects.length > 0 && <aside className="hm-continue" aria-label="Continue writing">
+          <div className="hm-label"><span>Continue writing</span>{projects.length > 4 && <button className="hm-link" onClick={() => setShowAllRecent(v => !v)}>{showAllRecent ? 'Show less' : `All ${projects.length}`}</button>}</div>
+          <ul>{(showAllRecent ? projects : projects.slice(0, 4)).map(item => <li key={item.id}><button onClick={async () => { const latest = (await listProjects()).find(entry => entry.id === item.id); if (latest) openProject(latest); }}>
+            <FileText size={16} /><span className="hm-rname">{item.name}</span><span className="hm-rtime">{timeAgo(item.updatedAt)}</span></button></li>)}</ul>
+        </aside>}
       </section>
 
-      <section className="home-content" id="template-gallery">
-        <div className="section-heading-row reveal">
-          <div><div className="eyebrow">TEMPLATES</div><h2>Pick a starting point.</h2><p>Choose a template or open your own project.</p></div>
-          <div className="home-tabs"><button className={homeTab === 'templates' ? 'active' : ''} onClick={() => setHomeTab('templates')}>Templates</button><button className={homeTab === 'recent' ? 'active' : ''} onClick={() => { setHomeTab('recent'); void refreshProjects(); }}>Recent projects</button></div>
-        </div>
+      <nav className="hm-utils" aria-label="More ways to start">
+        <button onClick={() => importInput.current?.click()}><Archive size={15} /> Import ZIP</button>
+        <button onClick={() => texInput.current?.click()}><FileCode2 size={15} /> Open .tex file</button>
+        <button onClick={() => setView('docs')}><BookOpen size={15} /> LaTeX reference</button>
+        <span className="hm-note"><ShieldCheck size={14} /> Everything stays on your device</span>
+      </nav>
 
-        {homeTab === 'templates' ? <>
-          <div className="template-toolbar">
-            <div className="template-filters">{templateCategories.map(category => <button key={category} className={templateCategory === category ? 'active' : ''} onClick={() => setTemplateCategory(category)}>{category}</button>)}</div>
-            <label className="search-box template-search"><Search size={16} /><input placeholder="Find a template" value={templateSearch} onChange={event => setTemplateSearch(event.target.value)} /></label>
-          </div>
-          {catalogError && <div className="inline-alert"><CircleAlert size={16} /> {catalogError}</div>}
-          {filteredPresets.some(preset => preset.featured) && <div className="featured-grid">
-            {filteredPresets.filter(preset => preset.featured).map(preset => <TemplateCard key={preset.id} preset={preset} onPreview={() => { setPreviewPreset(preset); setModal('preview'); }} onUse={() => void useTemplate(preset)} />)}
-          </div>}
-          {filteredPresets.some(preset => !preset.featured) && <div className="more-templates-section reveal"><div className="minor-section-title"><span>MORE WAYS TO WRITE</span><span>{filteredPresets.filter(preset => !preset.featured).length} PRESETS</span></div><div className="template-grid">{filteredPresets.filter(preset => !preset.featured).map(preset => <TemplateCard key={preset.id} preset={preset} compact onPreview={() => { setPreviewPreset(preset); setModal('preview'); }} onUse={() => void useTemplate(preset)} />)}</div></div>}
-          {!filteredPresets.length && <div className="empty-state">No templates match those filters.</div>}
-        </> : <div className="recent-project-grid">
-          {projects.length ? projects.slice(0, 8).map(item => <button className="recent-project" key={item.id} onClick={async () => { const latest = (await listProjects()).find(entry => entry.id === item.id); if (latest) openProject(latest); }}><span className="recent-file-icon"><FileText size={19} /></span><span className="recent-project-info"><b>{item.name}</b><small>{item.mainFile} · {new Date(item.updatedAt).toLocaleDateString()}</small></span><ChevronRight size={16} /></button>) : <div className="empty-state">Your projects will show up here.</div>}
-        </div>}
-
-        <div className="home-bottom-row reveal">
-          <button className="import-card" onClick={() => importInput.current?.click()}><span className="import-icon"><Archive size={20} /></span><span><b>Import a LaTeX project</b><small>Import a ZIP from Overleaf or another editor.</small></span><ArrowRight size={17} /></button>
-          <button className="import-card" onClick={() => texInput.current?.click()}><span className="import-icon"><FileCode2 size={20} /></span><span><b>Open a .tex file</b><small>Open a single .tex file.</small></span><ArrowRight size={17} /></button>
-          <button className="import-card" onClick={() => setView('docs')}><span className="import-icon"><GraduationCap size={20} /></span><span><b>Learn as you write</b><small>Look up LaTeX commands.</small></span><ArrowRight size={17} /></button>
+      <section className="hm-templates" id="template-gallery">
+        <div className="hm-bar">
+          <h2>Templates</h2>
+          <div className="hm-filters" role="tablist">{templateCategories.map(category => <button key={category} role="tab" aria-selected={templateCategory === category} className={templateCategory === category ? 'active' : ''} onClick={() => setTemplateCategory(category)}>{category}</button>)}</div>
+          <label className="hm-search"><Search size={15} /><input ref={searchRef} type="search" placeholder="Find a template" aria-label="Find a template" value={templateSearch} onChange={event => setTemplateSearch(event.target.value)} /><kbd>/</kbd></label>
         </div>
+        {catalogError && <div className="inline-alert"><CircleAlert size={16} /> {catalogError}</div>}
+        <div className="hm-grid">{filteredPresets.map(preset => <TemplateRow key={preset.id} preset={preset} onOpen={() => { setPreviewPreset(preset); setModal('preview'); }} />)}</div>
+        {!filteredPresets.length && <div className="empty-state">No templates match those filters.</div>}
       </section>
-      <footer className="home-footer reveal"><span>© 2026 Scripta</span><span><ShieldCheck size={14} /> Everything stays on your device</span><span>Real LaTeX. Real PDFs.</span></footer>
+      <footer className="hm-footer"><span>© 2026 Scripta</span><span>Real LaTeX. Real PDFs.</span></footer>
     </main>}
 
     {view === 'docs' && <main className="docs-page"><Documentation onInsert={project ? insertSnippet : undefined} onClose={() => setView(project ? 'workspace' : 'home')} /></main>}
@@ -875,10 +923,6 @@ function App() {
           <button className="toolbar-icon-action" onClick={() => setShowPreview(value => !value)} title="Toggle PDF preview"><PanelRight size={16} /></button>
         </div>
         <div className="workspace-toolbar-actions">
-          <div className={`save-status ${recoveryState === 'error' ? 'status-error' : ''}`} title={hasDiskSave ? 'Saved to your project folder' : 'Saved in this browser only. Use Save to write it to a folder.'}>
-            {recoveryState === 'saving' ? <LoaderCircle className="spin" size={14} /> : hasDiskSave ? <Check size={14} /> : <Clock3 size={14} />}
-            <span>{recoveryState === 'saving' ? 'Recovering…' : recoveryState === 'error' ? 'Recovery failed' : hasDiskSave ? 'Saved to disk' : 'Recovery saved'}</span>
-          </div>
           <button className="export-button source-export-button" onClick={exportMainSource} title="Download the .tex file"><FileCode2 size={14} /><span>Source</span></button>
           <button className="export-button zip-export-button" onClick={() => void exportProject()} title="Download the whole project as a ZIP"><Archive size={14} /><span>ZIP</span></button>
           {accentNow && <button className="export-button color-button" title="Change the colour of the PDF" onClick={() => setModal('color')}><Paintbrush size={15} /><span>Colour</span><i className="color-dot" style={{ background: `#${accentNow}` }} /></button>}
@@ -886,7 +930,7 @@ function App() {
           <button className="toolbar-icon-action tour-help" title="Take the tour" onClick={beginTour}><HelpCircle size={16} /></button>
           <button className="toolbar-icon-action" title="Settings" onClick={() => setShowSettings(true)}><Settings size={16} /></button><button className="toolbar-icon-action" title="Toggle theme" onClick={toggleTheme}>{isDarkTheme ? <Sun size={16} /> : <Moon size={16} />}</button>
           <button className="save-button" onClick={() => void saveToFolder()}><Download size={15} /><span>Save</span></button>
-          <button className={`compile-button ${compileState === 'compiling' || compileState === 'loading' ? 'busy' : ''}`} disabled={compileState === 'compiling' || compileState === 'loading'} onClick={() => void compile(project, true)}><span className="compile-play">{compileState === 'compiling' || compileState === 'loading' ? <LoaderCircle className="spin" size={14} /> : <span className="play-triangle" />}</span><span>Compile</span><kbd>Ctrl ↵</kbd></button>
+          <button className={`compile-button ${compileState === 'compiling' || compileState === 'loading' ? 'busy' : ''}`} disabled={compileState === 'compiling' || compileState === 'loading'} onClick={() => compileSoon(true)}><span className="compile-play">{compileState === 'compiling' || compileState === 'loading' ? <LoaderCircle className="spin" size={14} /> : <span className="play-triangle" />}</span><span>Compile</span><kbd>Ctrl ↵</kbd></button>
         </div>
       </div>
 
@@ -938,7 +982,7 @@ function App() {
               height="100%" language={activePath.endsWith('.tex') ? 'latex' : activePath.endsWith('.bib') ? 'plaintext' : activePath.endsWith('.json') ? 'json' : 'plaintext'}
               theme="scripta" beforeMount={defineThemes} value={source} onMount={onEditorMount}
               onChange={value => updateFileContent(activePath, value || '')}
-              options={{ automaticLayout: true, lineNumbersMinChars: 3, lineDecorationsWidth: 10, minimap: { enabled: false }, fontSize: preferences.fontSize, fontFamily: '"JetBrains Mono Variable", "JetBrains Mono", Consolas, monospace', fontLigatures: false, lineNumbers: 'on', roundedSelection: true, scrollBeyondLastLine: false, wordWrap: 'on', tabSize: 2, renderLineHighlight: 'line', cursorBlinking: 'smooth', cursorSmoothCaretAnimation: 'on', smoothScrolling: true, padding: { top: 16, bottom: 24 }, suggestOnTriggerCharacters: true, quickSuggestions: true, bracketPairColorization: { enabled: true }, folding: false, matchBrackets: 'always', glyphMargin: false, overviewRulerBorder: false }} /> : <div className="file-preview-placeholder"><File size={28} /><b>{activeFile?.path.split('/').pop() || 'No file selected'}</b><span>This file is part of the project. You can only edit text files here.</span>{activeFile?.binary && <button className="secondary-button compact" onClick={() => downloadBlob(new Blob([activeFile.binary!], { type: activeFile.mime || 'application/octet-stream' }), activeFile.path.split('/').pop() || 'file')}>Download file</button>}</div>}
+              options={{ automaticLayout: true, acceptSuggestionOnEnter: 'off', ...(isMobile ? { quickSuggestions: false, suggestOnTriggerCharacters: false, wordBasedSuggestions: 'off' as const, inlineSuggest: { enabled: false }, parameterHints: { enabled: false }, tabCompletion: 'off' as const } : {}), lineNumbersMinChars: 3, lineDecorationsWidth: 10, minimap: { enabled: false }, fontSize: preferences.fontSize, fontFamily: '"JetBrains Mono Variable", "JetBrains Mono", Consolas, monospace', fontLigatures: false, lineNumbers: 'on', roundedSelection: true, scrollBeyondLastLine: false, wordWrap: 'on', tabSize: 2, renderLineHighlight: 'line', cursorBlinking: 'smooth', cursorSmoothCaretAnimation: 'on', smoothScrolling: true, padding: { top: 16, bottom: 24 }, suggestOnTriggerCharacters: true, quickSuggestions: true, bracketPairColorization: { enabled: true }, folding: false, matchBrackets: 'always', glyphMargin: false, overviewRulerBorder: false }} /> : <div className="file-preview-placeholder"><File size={28} /><b>{activeFile?.path.split('/').pop() || 'No file selected'}</b><span>This file is part of the project. You can only edit text files here.</span>{activeFile?.binary && <button className="secondary-button compact" onClick={() => downloadBlob(new Blob([activeFile.binary!], { type: activeFile.mime || 'application/octet-stream' }), activeFile.path.split('/').pop() || 'file')}>Download file</button>}</div>}
             {searchOpen && <div className="editor-search"><Search size={14} /><input autoFocus value={searchTerm} placeholder="Find in current file" onChange={event => setSearchTerm(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && searchTerm) editorRef.current?.getAction('actions.find')?.run(); if (event.key === 'Escape') setSearchOpen(false); }} /><button onClick={() => { editorRef.current?.getAction('actions.find')?.run(); setSearchOpen(false); }}><ArrowRight size={14} /></button><button onClick={() => setSearchOpen(false)}><X size={14} /></button></div>}
           </div> : <>
             <VisualEditor source={mainSource} onChange={changeVisualTex} />
@@ -954,14 +998,14 @@ function App() {
         {showPreview && <aside className="preview-panel panel">
           <div className="preview-header"><div><span className="preview-header-dot" /><b>PDF PREVIEW</b><span className={`preview-state ${compileState}`}>{compileState === 'success' ? 'UP TO DATE' : compileState === 'error' ? 'BUILD ERROR' : compileState === 'loading' || compileState === 'compiling' ? 'COMPILING' : currentPdf ? 'LAST BUILD' : 'NOT BUILT YET'}</span></div><div className="preview-actions">{isDiscordWebhook(preferences.discordWebhook) && <button title="Send this PDF and .tex to Discord" aria-label="Send to Discord" disabled={!compiledPdf} onClick={() => void sendLatestToDiscord()}><Send size={15} /></button>}<button title="Zoom out" onClick={() => setZoom(value => Math.max(50, value - 10))}><span>−</span></button><span>{zoom}%</span><button title="Zoom in" onClick={() => setZoom(value => Math.min(180, value + 10))}><span>+</span></button><button title="Open PDF in new tab" disabled={!currentPdf} onClick={() => currentPdf && window.open(currentPdf, '_blank', 'noopener')}><ExternalLink size={14} /></button><button title="Download PDF" disabled={!compiledPdf && !previewFile?.binary} onClick={() => compiledPdf ? downloadBlob(compiledPdf, `${project.name}.pdf`) : previewFile?.binary && downloadBlob(new Blob([previewFile.binary], { type: 'application/pdf' }), previewFile.path)}><Download size={14} /></button></div></div>
           <div className="pdf-stage">
-            {currentPdf ? <PdfViewer url={currentPdf} zoom={zoom} /> : <div className="pdf-empty"><div className="pdf-empty-icon"><FileText size={28} /></div><h3>Your PDF will show up here.</h3><p>Press Compile to build your PDF. You can keep writing while it builds.</p><button className="primary-button compact" onClick={() => void compile()}><span className="play-triangle" /> Compile document</button><span className="pdf-empty-meta">Builds in your browser</span></div>}
+            {currentPdf ? <PdfViewer url={currentPdf} zoom={zoom} onLocate={jumpToSource} /> : <div className="pdf-empty"><div className="pdf-empty-icon"><FileText size={28} /></div><h3>Your PDF will show up here.</h3><p>Press Compile to build your PDF. You can keep writing while it builds.</p><button className="primary-button compact" onClick={() => compileSoon(true)}><span className="play-triangle" /> Compile document</button><span className="pdf-empty-meta">Builds in your browser</span></div>}
           </div>
           <div className="preview-footer"><span><FileText size={13} /> {compiledPdf ? 'Fresh compilation' : previewFile ? 'Supplied template preview' : 'No PDF generated yet'}</span><span>{compileState === 'success' ? '✓' : 'A4'}</span></div>
         </aside>}
       </div>
       {isMobile && <nav className="mobile-workspace-nav">
         <button className={mobilePanel === 'editor' && mode === 'visual' ? 'active' : ''} onClick={() => { if (canVisual) setMode('visual'); setMobilePanel('editor'); }}><PenLine size={18} /> Write</button>
-        <button className={mobilePanel === 'preview' ? 'active' : ''} onClick={() => { setMobilePanel('preview'); void compile(); }}><Eye size={18} /> Preview</button>
+        <button className={mobilePanel === 'preview' ? 'active' : ''} onClick={() => { setMobilePanel('preview'); compileSoon(false); }}><Eye size={18} /> Preview</button>
         <button className={mobilePanel === 'editor' && mode === 'source' || mobilePanel === 'files' ? 'active' : ''} onClick={() => { setMode('source'); setMobilePanel('editor'); }}><Code2 size={18} /> LaTeX</button>
       </nav>}
     </main>}
@@ -987,8 +1031,8 @@ function App() {
       <span className="warn-icon"><AlertTriangle size={26} /></span>
       <h2 id="warn-title">Your files live in this browser</h2>
       <p>Scripta saves your work on this device only. If you clear your cookies or site data, or delete or reset your browser, your documents are gone for good.</p>
-      <p>To keep them safe, download your <b>.tex</b> file or a ZIP of the project every now and then. You can open it again later.</p>
-      <div className="warn-actions"><button className="secondary-button" onClick={exportMainSource}><Download size={16} /> Download .tex</button><button className="secondary-button" onClick={() => void exportProject()}><Download size={16} /> Download ZIP</button></div>
+      <p>To keep them safe, download your <b>.tex</b> file or a ZIP of the project every now and then. Once you have written something, Scripta will remind you.</p>
+
       <div className="warn-progress" aria-hidden="true"><i /></div>
       <label className={`warn-check ${warnLeft > 0 ? 'off' : ''}`}><input type="checkbox" disabled={warnLeft > 0} checked={warnNever} onChange={e => setWarnNever(e.target.checked)} /> Don't show this again</label>
       <button className="primary-button warn-continue" disabled={warnLeft > 0} onClick={closeWarning}>{warnLeft > 0 ? `Please read this (${warnLeft})` : 'I understand'}</button>
@@ -1023,9 +1067,9 @@ function App() {
     </div></div>}
 
     {modal === 'preview' && previewPreset && <div className="overlay" onMouseDown={event => { if (event.target === event.currentTarget) setModal(null); }}><div className="template-preview-modal">
-      <div className="modal-titlebar"><div><div className="eyebrow">TEMPLATE PREVIEW</div><h2>{previewPreset.name}</h2><p>{previewPreset.subtitle} · {previewPreset.category} · {previewPreset.level}</p></div><button className="icon-button" onClick={() => setModal(null)}><X size={19} /></button></div>
-      <div className="template-preview-body"><div className="template-preview-info"><img src={presetThumbnail(previewPreset)} alt={`${previewPreset.name} first page`} /><div className="preset-description">{previewPreset.style}</div><div className="preset-feature-list"><span><Check size={14} /> Editable .tex source</span><span><Check size={14} /> Included PDF reference</span><span><Check size={14} /> Standard LaTeX project</span></div></div><div className="template-pdf-frame"><PdfViewer url={presetPdfUrl(previewPreset)} zoom={100} /></div></div>
-      <div className="modal-footer"><span><Info size={14} /> Previewing does not create a project.</span><div><button className="secondary-button compact" onClick={() => setModal(null)}>Close preview</button><button className="primary-button compact" onClick={() => void useTemplate(previewPreset)}>Use this template <ArrowRight size={15} /></button></div></div>
+      <div className="modal-titlebar"><div><div className="eyebrow">TEMPLATE</div><h2>{previewPreset.name}</h2><p>{previewPreset.style}</p></div><button className="icon-button" onClick={() => setModal(null)} aria-label="Close preview"><X size={19} /></button></div>
+      <div className="template-preview-body"><div className="template-preview-info"><div className="preset-feature-list"><span><Check size={14} /> Editable .tex source</span><span><Check size={14} /> Included PDF reference</span><span><Check size={14} /> Standard LaTeX project</span></div></div><div className="template-pdf-frame"><PdfViewer url={presetPdfUrl(previewPreset)} zoom={100} /></div></div>
+      <div className="modal-footer"><span><Info size={14} /> Previewing does not create a project. Press Esc to close.</span><div><button className="secondary-button compact" onClick={() => setModal(null)}>Close</button><button className="primary-button compact" onClick={() => void useTemplate(previewPreset)}>Use this template <ArrowRight size={15} /></button></div></div>
     </div></div>}
 
     {modal === 'settings' || showSettings ? <SettingsModal preferences={preferences} onChange={setPreferences} onTour={() => { setModal(null); setShowSettings(false); if (view === 'workspace' && project) beginTour(); else notify('Open a document to take the tour.'); }} onClose={() => { setModal(null); setShowSettings(false); }} /> : null}
@@ -1040,6 +1084,26 @@ function App() {
 
     {toast && <div className="toast-message"><Check size={15} /> {toast}</div>}
   </div>;
+}
+
+function timeAgo(ts: number) {
+  const s = Math.max(0, (Date.now() - ts) / 1000);
+  if (s < 60) return 'Just now';
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
+  if (s < 172800) return 'Yesterday';
+  if (s < 604800) return `${Math.floor(s / 86400)} days ago`;
+  return new Date(ts).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: new Date(ts).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
+}
+
+function TemplateRow({ preset, onOpen }: { preset: Preset; onOpen: () => void }) {
+  return <button className="hm-card" onClick={onOpen} aria-label={`${preset.name}. ${preset.style} Open preview.`}>
+    <span className="hm-crop"><img src={presetThumbnail(preset)} alt="" loading="lazy" /></span>
+    <span className="hm-card-body">
+      <span className="hm-name">{preset.name}<ChevronRight size={16} /></span>
+      <span className="hm-desc">{preset.style}</span>
+    </span>
+  </button>;
 }
 
 function TemplateCard({ preset, compact = false, onPreview, onUse }: { preset: Preset; compact?: boolean; onPreview: () => void; onUse: () => void }) {
