@@ -13,6 +13,16 @@ function safeRelativePath(path: string) {
   return parts.join('/');
 }
 
+export function normalizeProjectPath(input: string): { path: string; error?: string } {
+  const raw = input.trim().replace(/\\/g, '/').replace(/^\/+/, '').replace(/\/+/g, '/');
+  if (!raw || raw.endsWith('/')) return { path: '', error: 'Enter a file name, for example chapters/intro.tex.' };
+  if (raw.split('/').some(part => part === '.' || part === '..' || part === '')) return { path: '', error: 'Paths cannot contain “.” or “..” segments.' };
+  if (/[<>:"|?*\u0000-\u001f]/.test(raw)) return { path: '', error: 'File names cannot contain < > : " | ? * or control characters.' };
+  if (/^output\//i.test(raw)) return { path: '', error: 'The output folder is reserved for compiled PDFs.' };
+  if (raw.length > 200) return { path: '', error: 'That path is too long.' };
+  return { path: raw };
+}
+
 export async function importZip(file: File): Promise<Project> {
   const zip = await JSZip.loadAsync(file, { checkCRC32: true });
   type ZipEntry = { name: string; dir: boolean; async(type: 'string'): Promise<string>; async(type: 'arraybuffer'): Promise<ArrayBuffer> };
@@ -25,7 +35,7 @@ export async function importZip(file: File): Promise<Project> {
     const relative = safeRelativePath(commonRoot ? entry.name.slice(commonRoot.length) : entry.name);
     if (!relative) continue;
     const lower = relative.toLowerCase();
-    const textLike = /\.(tex|bib|sty|cls|txt|md|json|csv|svg)$/i.test(lower);
+    const textLike = /\.(tex|bib|sty|cls|bst|bbl|def|cfg|clo|txt|md|json|csv|svg)$/i.test(lower);
     if (textLike) files.push({ path: relative, text: await entry.async('string'), mime: mimeFromPath(relative) });
     else files.push({ path: relative, binary: await entry.async('arraybuffer'), mime: mimeFromPath(relative) });
   }
@@ -89,7 +99,7 @@ export async function readDirectory(handle: FileSystemDirectoryHandle): Promise<
       else {
         const source = await (entry as FileSystemFileHandle).getFile();
         if (source.size > 80 * 1024 * 1024) continue;
-        if (/\.(tex|bib|sty|cls|txt|md|json|csv|svg)$/i.test(name)) files.push({ path, text: await source.text(), mime: source.type || mimeFromPath(path) });
+        if (/\.(tex|bib|sty|cls|bst|bbl|def|cfg|clo|txt|md|json|csv|svg)$/i.test(name)) files.push({ path, text: await source.text(), mime: source.type || mimeFromPath(path) });
         else files.push({ path, binary: await source.arrayBuffer(), mime: source.type || mimeFromPath(path) });
       }
     }

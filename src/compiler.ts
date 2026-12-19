@@ -31,7 +31,15 @@ async function getCompiler(onProgress?: (label: string) => void) {
 
 export function prewarmCompiler() { void getCompiler().catch(() => undefined); }
 
-export async function compileProject(
+// The engine runs in one worker, so builds must never overlap: queue them.
+let queue: Promise<unknown> = Promise.resolve();
+export function compileProject(...args: Parameters<typeof runCompile>): ReturnType<typeof runCompile> {
+  const next = queue.then(() => runCompile(...args), () => runCompile(...args));
+  queue = next.catch(() => undefined);
+  return next;
+}
+
+async function runCompile(
   project: Project,
   onProgress?: (label: string) => void,
   engine: 'auto' | 'pdflatex' | 'xelatex' = 'auto',
@@ -42,7 +50,7 @@ export async function compileProject(
   for (const file of project.files) {
     if (file.path === project.mainFile || file.path.toLowerCase().startsWith('output/')) continue;
     const ext = file.path.split('.').pop()?.toLowerCase();
-    if (!['tex', 'bib', 'sty', 'cls', 'bst', 'png', 'jpg', 'jpeg', 'pdf', 'eps', 'svg', 'dat', 'csv', 'txt'].includes(ext || '')) continue;
+    if (!['tex', 'bib', 'sty', 'cls', 'bst', 'bbl', 'def', 'cfg', 'clo', 'png', 'jpg', 'jpeg', 'pdf', 'eps', 'svg', 'dat', 'csv', 'txt', 'ttf', 'otf', 'ttc', 'pfb'].includes(ext || '')) continue;
     if (file.text !== undefined) additionalFiles[file.path] = file.text;
     else if (file.binary) additionalFiles[file.path] = new Uint8Array(file.binary);
   }

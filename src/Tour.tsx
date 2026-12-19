@@ -2,53 +2,19 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProp
 import { ArrowLeft, ArrowRight, X } from 'lucide-react';
 
 export type TourStep = { id: string; target?: string; title: string; body: string; enter?: () => void };
-type Box = { x: number; y: number; w: number; h: number; r: number };
+type Box = { x: number; y: number; w: number; h: number };
+const PAD = 8;
 
 function measureTarget(selector?: string): Box | null {
   if (!selector) return null;
-  const els = Array.from(document.querySelectorAll(selector)).filter(e => { const q = e.getBoundingClientRect(); return q.width > 0 && q.height > 0; });
+  const els = Array.from(document.querySelectorAll(selector)).map(e => e.getBoundingClientRect()).filter(r => r.width > 0 && r.height > 0);
   if (!els.length) return null;
-  const rects = els.map(e => e.getBoundingClientRect());
   const vw = window.innerWidth, vh = window.innerHeight;
-  const l = Math.max(0, Math.min(...rects.map(q => q.left))), t = Math.max(0, Math.min(...rects.map(q => q.top)));
-  const r = Math.min(vw, Math.max(...rects.map(q => q.right))), b = Math.min(vh, Math.max(...rects.map(q => q.bottom)));
+  const l = Math.max(0, Math.min(...els.map(r => r.left))), t = Math.max(0, Math.min(...els.map(r => r.top)));
+  const r = Math.min(vw, Math.max(...els.map(q => q.right))), b = Math.min(vh, Math.max(...els.map(q => q.bottom)));
   if (r <= l || b <= t) return null;
-  const w = r - l, h = b - t;
-  // Big panels and full width bars get a ring inside their edges. Small controls get an even gap all round.
-  const big = w * h > vw * vh * 0.2 || w > vw * 0.9 || h > vh * 0.9;
-  const gap = Math.min(l, t, vw - r, vh - b);
-  const pad = big ? -6 : Math.max(4, Math.min(8, gap));
-  const x = Math.max(0, l - pad), y = Math.max(0, t - pad);
-  const bw = Math.min(vw, r + pad) - x, bh = Math.min(vh, b + pad) - y;
-  const own = Math.max(...els.map(e => parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0));
-  const pill = own >= Math.min(w, h) / 2 - 1;
-  const radius = pill ? Math.min(bw, bh) / 2 : Math.min(big ? Math.max(14, own) : own + Math.max(pad, 0), Math.min(bw, bh) / 2);
-  return { x, y, w: bw, h: bh, r: radius };
-}
-
-function useTween(target: Box): Box {
-  const cur = useRef(target);
-  const raf = useRef(0);
-  const [v, setV] = useState(target);
-  useEffect(() => {
-    const a = { ...cur.current }, t0 = performance.now();
-    const D = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 380;
-    cancelAnimationFrame(raf.current);
-    const tick = (now: number) => {
-      const p = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - p, 3);
-      const n = { x: a.x + (target.x - a.x) * e, y: a.y + (target.y - a.y) * e, w: a.w + (target.w - a.w) * e, h: a.h + (target.h - a.h) * e, r: a.r + (target.r - a.r) * e };
-      cur.current = n; setV(n);
-      if (p < 1) raf.current = requestAnimationFrame(tick);
-    };
-    raf.current = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf.current);
-  }, [target.x, target.y, target.w, target.h, target.r]);
-  return v;
-}
-
-function holePath(vw: number, vh: number, b: Box) {
-  const r = Math.max(0, Math.min(b.r, b.w / 2, b.h / 2)), x2 = b.x + b.w, y2 = b.y + b.h;
-  return `path(evenodd, "M0 0H${vw}V${vh}H0Z M${b.x + r} ${b.y}H${x2 - r}A${r} ${r} 0 0 1 ${x2} ${b.y + r}V${y2 - r}A${r} ${r} 0 0 1 ${x2 - r} ${y2}H${b.x + r}A${r} ${r} 0 0 1 ${b.x} ${y2 - r}V${b.y + r}A${r} ${r} 0 0 1 ${b.x + r} ${b.y}Z")`;
+  const x = Math.max(4, l - PAD), y = Math.max(4, t - PAD);
+  return { x, y, w: Math.min(vw - 4, r + PAD) - x, h: Math.min(vh - 4, b + PAD) - y };
 }
 
 export function Tour({ steps, onClose }: { steps: TourStep[]; onClose: (finished: boolean) => void }) {
@@ -82,7 +48,14 @@ export function Tour({ steps, onClose }: { steps: TourStep[]; onClose: (finished
     return () => window.removeEventListener('keydown', key);
   }, [go, onClose]);
 
-  const shown = useTween(box ?? { x: vp.w / 2, y: vp.h / 2, w: 0, h: 0, r: 0 });
+  const hole = box ?? { x: vp.w / 2, y: vp.h / 2, w: 0, h: 0 };
+  const px = (n: number) => Math.max(0, Math.round(n));
+  const dims: CSSProperties[] = [
+    { left: 0, top: 0, width: vp.w, height: px(hole.y) },
+    { left: 0, top: px(hole.y + hole.h), width: vp.w, height: px(vp.h - hole.y - hole.h) },
+    { left: 0, top: px(hole.y), width: px(hole.x), height: px(hole.h) },
+    { left: px(hole.x + hole.w), top: px(hole.y), width: px(vp.w - hole.x - hole.w), height: px(hole.h) },
+  ];
 
   const cw = Math.min(370, vp.w - 24);
   let left = (vp.w - cw) / 2, top = Math.max(12, (vp.h - cardH) / 2);
@@ -102,8 +75,8 @@ export function Tour({ steps, onClose }: { steps: TourStep[]; onClose: (finished
 
   return <div className="tour" role="dialog" aria-modal="true" aria-label="Site tour">
     <div className="tour-shield" />
-    <div className="tour-dim" style={{ clipPath: holePath(vp.w, vp.h, shown), WebkitClipPath: holePath(vp.w, vp.h, shown) }} />
-    {box && <div className="tour-ring" style={{ left: shown.x, top: shown.y, width: shown.w, height: shown.h, borderRadius: shown.r }} />}
+    {dims.map((s, n) => <div key={n} className="tour-dim" style={s} />)}
+    {box && <div className="tour-ring" style={{ left: box.x, top: box.y, width: box.w, height: box.h }} />}
     <div ref={card} className="tour-card" style={{ left, top, width: cw }}>
       <div key={step.id} className="tour-body">
         <div className="tour-top"><span>STEP {i + 1} OF {list.length}</span><button className="icon-button" onClick={() => onClose(false)} aria-label="Skip tour"><X size={16} /></button></div>

@@ -6,9 +6,9 @@ Scripta is a browser-based document workspace built around ordinary LaTeX projec
 
 This project is configured for GitHub Pages. You do not need to upload a separate `dist` folder or install anything on a server.
 
-1. Extract this ZIP. Keep the files inside the `scripta-studio` folder together.
+1. Extract this ZIP. Keep all the files together (including the hidden `.github` folder).
 2. Create an empty GitHub repository. The default branch should be named `main`.
-3. From a terminal opened inside the extracted `scripta-studio` folder, run the commands below (replace the URL with your repository URL):
+3. From a terminal opened inside the extracted folder, run the commands below (replace the URL with your repository URL):
 
    ```bash
    git init
@@ -24,7 +24,7 @@ This project is configured for GitHub Pages. You do not need to upload a separat
 5. Push/commit to `main`, or run **Actions → Deploy Scripta to GitHub Pages → Run workflow**.
 6. When the workflow finishes, open the Pages URL shown in the deployment job.
 
-The workflow installs the exact top-level dependency versions listed in `package.json`, builds the static site and deploys `dist/`. Vite automatically uses `/<repository-name>/` for a normal project Pages site and `/` for a `username.github.io` repository. The template catalogue, PDF previews, service worker and compiled assets all use the configured base path. The workflow uses `npm install` to generate its dependency tree during the hosted build; no local `node_modules` folder is needed in this ZIP.
+The workflow installs the exact top-level dependency versions listed in `package.json`, builds the static site and deploys `dist/`. Vite automatically uses `/<repository-name>/` for a normal project Pages site and `/` for a `username.github.io` repository. The template catalogue, PDF previews, service worker and compiled assets all use the configured base path. The workflow uses `npm ci`, so builds are reproducible from `package-lock.json`; no local `node_modules` folder is needed in this ZIP.
 
 ### Custom domain or a non-standard deployment path
 
@@ -60,6 +60,23 @@ Open the local URL printed by Vite. Create a production build locally with `npm 
 - File tabs and editor content animate when files are opened and closed. Animations respect `prefers-reduced-motion`.
 - New document asks whether to start blank or browse the preset gallery.
 - New installations default to pdfLaTeX. If Auto selects XeLaTeX and the hosted runtime reports a missing `xelatex.fmt`, Scripta retries with pdfLaTeX and reports that fallback in the build log. Explicit XeLaTeX selection remains available for projects that need it.
+
+## What's new in v14
+
+- **Darker theme.** The default dark palette (and the Midnight, Forest and Ember variants) is deeper and calmer. Muted text and code comments were raised to 5.6:1 and 5.4:1 contrast (they were 4.1:1 and 4.2:1).
+- **Cleaner toolbar.** Style and Colour now live in one **Design** menu; downloads, documentation, settings, the tour and the theme switch live in a **⋯** menu. The bar keeps only the mode switch, panel toggles, Save and Compile.
+- **A real file tree.** Folders nest and collapse, compiled output is tucked into a muted folder, and the main document carries a small “main” tag.
+- **Clearer save state.** “Not saved” shows in amber in the sidebar.
+- **Reduced motion.** Animations are minimised for people who ask their system for less motion.
+
+## What's new in v13
+
+- **Clickable build problems.** Errors and warnings from the TeX log are listed above the raw log; click one to jump to its line. Problems are also marked in the editor gutter.
+- **Proper file menu.** The file tree's ⋯ button opens a keyboard-accessible menu (Rename, Set as main document, Delete) with validated paths and no more `prompt()` dialogs. Adding a file uses the same dialog.
+- **Updates reach returning visitors.** The service worker is now network-first for the page and template list, so a new deploy appears on the next visit instead of being masked by the cache.
+- **Safer builds.** Compiles are queued (never overlap), stale results are ignored, and fonts (`.ttf/.otf`) and `.bbl` files are passed to the compiler.
+- **Fewer false alarms.** The "leave site?" prompt only appears while the recovery copy is being written or has failed.
+- **Discord backup is opt-in.** Automatic Discord upload now defaults to off (existing saved preferences are respected).
 
 ## Important saving distinction
 

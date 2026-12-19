@@ -10,7 +10,7 @@
       "subtitle": "Philosophy paper",
       "category": "Philosophy",
       "level": "Intermediate",
-      "style": "Contents, definitions, a numbered argument, objections and replies.",
+      "style": "Philosophy paper with contents, definitions, a numbered argument and objections.",
       "files": [
         "main.tex",
         "main.pdf"
@@ -26,7 +26,7 @@
       "subtitle": "Scholastic question",
       "category": "Philosophy",
       "level": "Advanced",
-      "style": "Objections, On the contrary, I answer that, and replies.",
+      "style": "Scholastic layout: objections, On the contrary, I answer that, and replies.",
       "files": [
         "main.tex",
         "main.pdf"
@@ -42,7 +42,7 @@
       "subtitle": "Definitions and proofs",
       "category": "Study",
       "level": "Beginner",
-      "style": "Main ideas, definitions, theorems with proofs, open questions.",
+      "style": "Class notes with definitions, theorems and proofs.",
       "files": [
         "main.tex",
         "main.pdf"
@@ -57,7 +57,7 @@
       "subtitle": "Method and results",
       "category": "Study",
       "level": "Intermediate",
-      "style": "Aim, method list, equation, results table and conclusion.",
+      "style": "Lab report with a method list, an equation and a results table.",
       "files": [
         "main.tex",
         "main.pdf"
@@ -72,7 +72,7 @@
       "subtitle": "Abstract and references",
       "category": "Academic",
       "level": "Intermediate",
-      "style": "Abstract, keywords, sections and a bibliography.",
+      "style": "Paper with an abstract, keywords, sections and a bibliography.",
       "files": [
         "main.tex",
         "main.pdf"
@@ -87,7 +87,7 @@
       "subtitle": "One page",
       "category": "Work",
       "level": "Beginner",
-      "style": "One page with experience, education and skills.",
+      "style": "One page resume with a clean, simple layout.",
       "files": [
         "main.tex",
         "main.pdf"
@@ -102,7 +102,7 @@
       "subtitle": "Formal letter",
       "category": "Work",
       "level": "Beginner",
-      "style": "Sender, date, recipient, body and sign off.",
+      "style": "A formal letter with sender, date and recipient.",
       "files": [
         "main.tex",
         "main.pdf"
@@ -117,7 +117,7 @@
       "subtitle": "Project proposal",
       "category": "Work",
       "level": "Beginner",
-      "style": "Summary, problem, plan, budget table and timeline.",
+      "style": "Project proposal with a plan, budget table and timeline.",
       "files": [
         "main.tex",
         "main.pdf"
@@ -132,7 +132,7 @@
       "subtitle": "A Short Philosophical Paper",
       "category": "Example",
       "level": "Completed example",
-      "style": "A finished philosophy paper to learn from.",
+      "style": "A finished example paper to learn from.",
       "files": [
         "main.tex",
         "main.pdf"

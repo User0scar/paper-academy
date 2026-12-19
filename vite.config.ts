@@ -17,7 +17,19 @@ export default defineConfig({
     dedupe: ['@siglum/filesystem', 'idb'],
   },
   optimizeDeps: { exclude: ['@siglum/engine'] },
-  build: { target: 'esnext' },
+  build: {
+    target: 'esnext',
+    chunkSizeWarningLimit: 4000,
+    rollupOptions: {
+      output: {
+        // Separate rarely-changing libraries so returning visitors only re-download what changed.
+        manualChunks(id) {
+          if (id.includes('node_modules/monaco-editor')) return 'monaco';
+          if (/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'react';
+        },
+      },
+    },
+  },
   define: { global: 'globalThis' },
   server: { headers: { 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp' } },
   preview: { headers: { 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp' } },

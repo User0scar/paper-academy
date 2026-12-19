@@ -67,5 +67,5 @@ export const DEFAULT_PREFERENCES: EditorPreferences = {
   accent: '',
   palette: 'graphite',
   discordWebhook: '',
-  discordAuto: true,
+  discordAuto: false,
 };
